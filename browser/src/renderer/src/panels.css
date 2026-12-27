@@ -341,6 +341,22 @@
   width: min(100%, 230px);
   height: 5px;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .download-row progress::-webkit-progress-value {
+    transition: width 240ms ease-out;
+  }
+  .download-row[data-status='progressing'] > svg {
+    animation: download-indicator 1.8s ease-in-out infinite;
+  }
+  @keyframes download-indicator {
+    0%, 100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(3px);
+    }
+  }
+}
 .metrics {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));

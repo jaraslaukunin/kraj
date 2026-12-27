@@ -235,7 +235,7 @@ function Downloads({ state }: { state: Snapshot }) {
   return (
     <div className="entry-list">
       {state.downloads.map((download) => (
-        <div className="entry-row download-row" key={download.id}>
+        <div className="entry-row download-row" data-status={download.status} key={download.id}>
           <ArrowDown size={17} />
           <div className="download-main">
             <strong>{download.name}</strong>
