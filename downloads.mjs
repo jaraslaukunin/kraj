@@ -2,7 +2,7 @@ export const builds = {
   macArm: {
     id: 'macArm',
     guide: 'mac',
-    file: 'Kraj-0.4.4-arm64.dmg',
+    file: 'Kraj-0.4.5-arm64.dmg',
     label: 'Скачать для macOS',
     note: 'Для Mac с Apple Silicon · DMG',
   },
