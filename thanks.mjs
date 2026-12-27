@@ -12,7 +12,15 @@ if (Object.hasOwn(builds, id)) {
   document.querySelector('#retry').hidden = false
   document.querySelector('#choose-build').hidden = true
   document.querySelector('#' + build.guide + '-guide').hidden = false
-  link.click()
+  if (new URL(link.href).origin === location.origin) {
+    link.click()
+  } else {
+    const transfer = document.createElement('iframe')
+    transfer.hidden = true
+    transfer.title = 'Загрузка установщика'
+    transfer.src = link.href
+    document.body.append(transfer)
+  }
 } else {
   document.querySelector('#thanks-title').textContent = 'Скачать Kraj'
 }
