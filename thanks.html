@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Скачать Kraj, браузер с рабочими пространствами, гибким расположением вкладок и локальным профилем."
+    />
+    <meta name="theme-color" content="#f8f9fb" />
+    <title>Kraj — спасибо за скачивание</title>
+    <link rel="icon" href="./assets/mark.png" type="image/png" />
+    <link rel="stylesheet" href="./site.css" />
+    <script type="module" src="./thanks.mjs"></script>
+    <script type="module" src="./pointer.mjs"></script>
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="brand-group">
+        <a class="brand" href="./" aria-label="Kraj, главная">
+          <img src="./assets/mark.png" width="31" height="31" alt="" />
+        </a>
+        <a class="byline" href="https://jaraslau.dev">by jaraslaukunin</a>
+      </div>
+      <a class="nav-link" href="./#downloads">Все сборки</a>
+    </header>
+
+    <main>
+      <div class="hero-stage">
+        <header class="thanks-intro">
+          <p id="build-note" class="build-note" hidden></p>
+          <h1 id="thanks-title">Спасибо за скачивание</h1>
+          <div id="retry" hidden>
+            <p>Если загрузка не началась, скачайте файл ещё раз.</p>
+            <a class="primary-link" id="download-again" data-pointer-target download
+              >Скачать ещё раз</a
+            >
+          </div>
+          <p id="choose-build">
+            Чтобы начать загрузку, <a href="./#downloads">выберите сборку</a>.
+          </p>
+        </header>
+      </div>
+      <section id="mac-guide" class="install-guide" aria-labelledby="mac-title" hidden>
+        <h2 id="mac-title">Первый запуск на macOS</h2>
+        <ol>
+          <li>Откройте DMG и перетащите Kraj в «Программы».</li>
+          <li>
+            Попробуйте открыть Kraj. Если macOS не смогла проверить разработчика, откройте
+            «Системные настройки» → «Конфиденциальность и безопасность» → «Всё равно открыть».
+          </li>
+        </ol>
+        <p>
+          Если кнопки нет и вы доверяете источнику сборки, проверьте атрибут карантина в Терминале:
+        </p>
+        <div class="command">
+          <pre><code>xattr -p com.apple.quarantine /Applications/Kraj.app</code></pre>
+          <button
+            class="copy-command"
+            type="button"
+            aria-label="Скопировать команду"
+            data-pointer-target
+          >
+            Скопировать
+          </button>
+        </div>
+        <p>Если команда показала атрибут, удалите его только у Kraj и снова откройте приложение:</p>
+        <div class="command">
+          <pre><code>xattr -dr com.apple.quarantine /Applications/Kraj.app</code></pre>
+          <button
+            class="copy-command"
+            type="button"
+            aria-label="Скопировать команду"
+            data-pointer-target
+          >
+            Скопировать
+          </button>
+        </div>
+        <p>
+          При предупреждении о вредоносном ПО остановитесь.
+          <a href="https://support.apple.com/ru-ru/102445">Инструкция Apple</a>
+        </p>
+        <p class="copy-status" role="status"></p>
+      </section>
+      <section id="windows-guide" class="install-guide" aria-labelledby="windows-title" hidden>
+        <h2 id="windows-title">Первый запуск на Windows</h2>
+        <p>
+          Установщик 0.4.4 без цифровой подписи, поэтому SmartScreen может показать «Система Windows
+          защитила ваш компьютер».
+        </p>
+        <ol>
+          <li>
+            Проверьте источник загрузки. Нажмите правой кнопкой на EXE и выберите проверку с помощью
+            Microsoft Defender. В Windows 11 этот пункт может быть в меню «Показать дополнительные
+            параметры».
+          </li>
+          <li>
+            Если проверка прошла и SmartScreen предупреждает только о неизвестном издателе, выберите
+            «Подробнее» → «Выполнить в любом случае», если этот вариант доступен.
+          </li>
+        </ol>
+        <p>
+          Если Defender обнаружил угрозу или отправил файл в карантин, оставьте защиту включённой.
+          При подозрении на ложное срабатывание
+          <a href="https://www.microsoft.com/en-us/wdsi/filesubmission"
+            >отправьте файл на проверку Microsoft</a
+          >.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>
