@@ -29,7 +29,7 @@ export async function extractPageContext(
   contents: WebContents,
 ): Promise<ApprovedPageContext | undefined> {
   if (contents.isDestroyed()) return undefined
-  const url = contents.getURL()
+  const url = contents.mainFrame.url
   if (!url.startsWith('http://') && !url.startsWith('https://')) return undefined
   const title = contents.getTitle().slice(0, 240)
   const raw: unknown = await contents.executeJavaScriptInIsolatedWorld(1282, [
@@ -41,7 +41,7 @@ export async function extractPageContext(
     },
   ])
   const excerpt = typeof raw === 'string' ? raw.slice(0, maxPageChars) : ''
-  if (!excerpt || contents.isDestroyed() || contents.getURL() !== url) return undefined
+  if (!excerpt || contents.isDestroyed() || contents.mainFrame.url !== url) return undefined
   const address = new URL(url)
   return { tabId, url: address.origin + address.pathname, title, excerpt }
 }

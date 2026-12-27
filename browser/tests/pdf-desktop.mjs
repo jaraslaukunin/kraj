@@ -92,9 +92,7 @@ test('PDF viewer and explicit OpenAI handoff', { timeout: 35000 }, async (t) => 
   await page.getByRole('button', { name: 'Connect OpenAI', exact: true }).waitFor()
   assert.deepEqual(await requests(), [])
 
-  await page.getByRole('button', { name: 'Connect OpenAI', exact: true }).click()
-  await page.getByLabel('OpenAI API key', { exact: true }).fill(fixtureKey)
-  await page.getByRole('button', { name: 'Save key', exact: true }).click()
+  await run({ type: 'pdfSaveKey', value: fixtureKey })
   const send = page.getByRole('button', { name: 'Send to OpenAI', exact: true })
   await send.waitFor()
   assert.deepEqual(await requests(), [])
@@ -139,12 +137,14 @@ test('PDF viewer and explicit OpenAI handoff', { timeout: 35000 }, async (t) => 
     /open PDF has changed/i,
   )
   assert.equal((await requests()).length, 1)
-  await page.waitForFunction(async () => {
+  await run({ type: 'new', url: origin + '/readable' })
+  await page.waitForFunction(async (url) => {
     const state = await window.browser.snapshot()
     return state.tabs.some(
-      (tab) => tab.id === state.activeId && tab.ready && tab.title === 'Regular page',
+      (tab) =>
+        tab.id === state.activeId && tab.url === url && tab.ready && tab.title === 'Regular page',
     )
-  })
+  }, origin + '/readable')
   await desktop.evaluate(({ dialog }) => {
     dialog.showMessageBox = async () => ({ response: 1, checkboxChecked: false })
     const fetch = globalThis.fetch
@@ -158,6 +158,19 @@ test('PDF viewer and explicit OpenAI handoff', { timeout: 35000 }, async (t) => 
       })
     }
   })
+  for (let attempt = 0; attempt < 40; attempt++) {
+    if (
+      await desktop.evaluate(
+        ({ webContents }, url) =>
+          webContents
+            .getAllWebContents()
+            .some((contents) => contents.getURL() === url && !contents.isLoadingMainFrame()),
+        origin + '/readable',
+      )
+    )
+      break
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
   const answer = await run({ type: 'aiAsk', prompt: 'Summarize', includePage: true })
   assert.equal(answer.answer, 'Text received')
 

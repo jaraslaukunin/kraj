@@ -537,7 +537,7 @@ export class WindowManager {
       }
       case 'googleSignInOptions': {
         const contents = tabs.contents
-        if (!contents || !isGooglePasskeyPage(contents.getURL())) return false
+        if (!contents || !isGooglePasskeyPage(contents.mainFrame.url)) return false
         return contents.executeJavaScriptInIsolatedWorld(151, [
           {
             code: String.raw`
@@ -601,9 +601,9 @@ export class WindowManager {
         if (command.includePage) {
           const contents = tabs.contents
           const tab = tabs.active
-          if (!contents || !tab || !webURL(contents.getURL()))
+          if (!contents || !tab || !webURL(contents.mainFrame.url))
             throw new Error(t('Page text is unavailable.'))
-          const url = contents.getURL()
+          const url = contents.mainFrame.url
           const choice = await dialog.showMessageBox(window, {
             type: 'question',
             message: t('Send page text?'),
@@ -616,7 +616,7 @@ export class WindowManager {
             choice.response !== 1 ||
             contents.isDestroyed() ||
             tabs.contents !== contents ||
-            contents.getURL() !== url ||
+            contents.mainFrame.url !== url ||
             this.settings.value.ai !== ai
           )
             return

@@ -18,7 +18,12 @@ export function AIPanel({
   const t = useText()
   const active = state.tabs.find(({ id }) => id === state.activeId)
   const canSharePage =
-    !state.private && !!active?.ready && !!webURL(active.url) && !active.error && !active.pdf
+    !state.private &&
+    !!active?.ready &&
+    !active.loading &&
+    !!webURL(active.url) &&
+    !active.error &&
+    !active.pdf
   const [prompt, setPrompt] = useState('')
   const [includePage, setIncludePage] = useState(false)
   const [busy, setBusy] = useState(false)
