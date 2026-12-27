@@ -27,7 +27,7 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run test:desktop
-      - run: npx --no-install electron-builder --win --${{ matrix.arch }} --publish never -c.win.signExecutable=false
+      - run: npx --no-install electron-builder --win --${{ matrix.arch }} --publish never '-c.win.signExecutable=false'
       - name: Validate installed associations
         shell: pwsh
         run: |
