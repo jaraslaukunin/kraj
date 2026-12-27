@@ -23,9 +23,7 @@
         <a class="byline" href="https://jaraslau.dev">by jaraslaukunin</a>
       </div>
       <nav class="site-nav" aria-label="Навигация">
-        <a
-          class="nav-link github-link"
-          href="https://github.com/jaraslaukunin/kraj"
+        <a class="nav-link github-link" href="https://github.com/jaraslaukunin/kraj"
           >GitHub <span aria-hidden="true">↗</span></a
         ><a class="nav-link" href="./#downloads">Все сборки</a>
       </nav>
@@ -38,11 +36,7 @@
           <h1 id="thanks-title">Спасибо за скачивание</h1>
           <div id="retry" hidden>
             <p>Если загрузка не началась, скачайте файл ещё раз.</p>
-            <a
-              class="primary-link"
-              id="download-again"
-              data-pointer-target
-              download
+            <a class="primary-link" id="download-again" data-pointer-target download
               >Скачать ещё раз</a
             >
           </div>
@@ -51,24 +45,17 @@
           </p>
         </header>
       </div>
-      <section
-        id="mac-guide"
-        class="install-guide"
-        aria-labelledby="mac-title"
-        hidden
-      >
+      <section id="mac-guide" class="install-guide" aria-labelledby="mac-title" hidden>
         <h2 id="mac-title">Первый запуск на macOS</h2>
         <ol>
           <li>Откройте DMG и перетащите Kraj в «Программы».</li>
           <li>
-            Попробуйте открыть Kraj. Если macOS не смогла проверить
-            разработчика, откройте «Системные настройки» → «Конфиденциальность и
-            безопасность» → «Всё равно открыть».
+            Попробуйте открыть Kraj. Если macOS не смогла проверить разработчика, откройте
+            «Системные настройки» → «Конфиденциальность и безопасность» → «Всё равно открыть».
           </li>
         </ol>
         <p>
-          Если кнопки нет и вы доверяете источнику сборки, проверьте атрибут
-          карантина в Терминале:
+          Если кнопки нет и вы доверяете источнику сборки, проверьте атрибут карантина в Терминале:
         </p>
         <div class="command">
           <pre><code>xattr -p com.apple.quarantine /Applications/Kraj.app</code></pre>
@@ -81,10 +68,7 @@
             Скопировать
           </button>
         </div>
-        <p>
-          Если команда показала атрибут, удалите его только у Kraj и снова
-          откройте приложение:
-        </p>
+        <p>Если команда показала атрибут, удалите его только у Kraj и снова откройте приложение:</p>
         <div class="command">
           <pre><code>xattr -dr com.apple.quarantine /Applications/Kraj.app</code></pre>
           <button
@@ -102,32 +86,26 @@
         </p>
         <p class="copy-status" role="status"></p>
       </section>
-      <section
-        id="windows-guide"
-        class="install-guide"
-        aria-labelledby="windows-title"
-        hidden
-      >
+      <section id="windows-guide" class="install-guide" aria-labelledby="windows-title" hidden>
         <h2 id="windows-title">Первый запуск на Windows</h2>
         <p>
-          Установщик 0.4.4 без цифровой подписи, поэтому SmartScreen может
-          показать «Система Windows защитила ваш компьютер».
+          Установщик 0.4.6 без цифровой подписи, поэтому SmartScreen может показать «Система Windows
+          защитила ваш компьютер».
         </p>
         <ol>
           <li>
-            Проверьте источник загрузки. Нажмите правой кнопкой на EXE и
-            выберите проверку с помощью Microsoft Defender. В Windows 11 этот
-            пункт может быть в меню «Показать дополнительные параметры».
+            Проверьте источник загрузки. Нажмите правой кнопкой на EXE и выберите проверку с помощью
+            Microsoft Defender. В Windows 11 этот пункт может быть в меню «Показать дополнительные
+            параметры».
           </li>
           <li>
-            Если проверка прошла и SmartScreen предупреждает только о
-            неизвестном издателе, выберите «Подробнее» → «Выполнить в любом
-            случае», если этот вариант доступен.
+            Если проверка прошла и SmartScreen предупреждает только о неизвестном издателе, выберите
+            «Подробнее» → «Выполнить в любом случае», если этот вариант доступен.
           </li>
         </ol>
         <p>
-          Если Defender обнаружил угрозу или отправил файл в карантин, оставьте
-          защиту включённой. При подозрении на ложное срабатывание
+          Если Defender обнаружил угрозу или отправил файл в карантин, оставьте защиту включённой.
+          При подозрении на ложное срабатывание
           <a href="https://www.microsoft.com/en-us/wdsi/filesubmission"
             >отправьте файл на проверку Microsoft</a
           >.
