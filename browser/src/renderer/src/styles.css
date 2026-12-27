@@ -1032,6 +1032,7 @@ kbd {
   display: flex;
   flex-direction: column;
   max-height: 80%;
+  overflow: hidden;
 }
 .palette-input {
   display: flex;
