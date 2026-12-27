@@ -1,0 +1,59 @@
+{
+  "name": "kraj",
+  "productName": "Kraj",
+  "version": "0.4.4",
+  "private": true,
+  "description": "A customizable desktop browser",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "start": "electron-vite preview",
+    "build": "electron-vite build",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "test": "tsx --test tests/*.test.ts",
+    "test:desktop": "npm run build && node --test tests/desktop.mjs",
+    "check": "npm run typecheck && npm run lint && npm test",
+    "dist:mac": "npm run build && electron-builder --mac --arm64",
+    "dist:win": "npm run build && electron-builder --win --publish never"
+  },
+  "engines": {
+    "node": "^22.21.1 || ^24.0.0 || ^26.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "electron-vite": "6.0.0",
+    "eslint": "10.17.0",
+    "lucide-react": "1.96.0",
+    "parse5": "8.1.1",
+    "playwright-core": "1.66.1",
+    "prettier": "3.10.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.16",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
+    "vite": "8.4.5",
+    "zod": "4.6.7",
+    "zustand": "5.1.1"
+  },
+  "overrides": {
+    "minimatch@>=7 <11.0.8": "11.0.22",
+    "plist": "5.0.1",
+    "app-builder-lib": {
+      "semver": "7.8.6"
+    },
+    "tar": "8.1.12",
+    "@electron/universal@2.0.3": {
+      "minimatch": "11.0.22"
+    }
+  }
+}

@@ -1,0 +1,48 @@
+appId: dev.kraj.browser
+productName: Kraj
+asar: true
+npmRebuild: false
+electronLanguages:
+  - en
+  - en-US
+  - ru
+  - be
+directories:
+  output: release
+files:
+  - out/**/*
+  - package.json
+extraResources:
+  - from: src/assets/app-icons
+    to: app-icons
+  - from: src/renderer/src/fonts/Onest-OFL.txt
+    to: licenses/Onest-OFL.txt
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
+mac:
+  category: public.app-category.productivity
+  icon: build/icon.icns
+  target:
+    - target: dmg
+      arch: arm64
+  identity: '-'
+  hardenedRuntime: true
+  extendInfo:
+    NSCameraUsageDescription: Kraj uses your camera when you allow a website to access it.
+    NSMicrophoneUsageDescription: Kraj uses your microphone when you allow a website to access it.
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+        - arm64
+nsis:
+  oneClick: false
+  perMachine: false

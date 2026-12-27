@@ -1,0 +1,220 @@
+.setup-splash {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--paper);
+}
+.setup-splash-aura {
+  position: absolute;
+  inset: -20%;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 46% 44% at 50% 50%,
+      color-mix(in srgb, var(--aura-1, #2d4ea8) 72%, transparent),
+      color-mix(in srgb, var(--aura-2, #3c3f8a) 36%, transparent) 42%,
+      transparent 74%
+    );
+  filter: blur(56px);
+  opacity: 0;
+  animation: splash-aura-in 1050ms cubic-bezier(0.16, 1, 0.32, 1) forwards;
+}
+.setup-splash-mark {
+  position: relative;
+  z-index: 1;
+  color: var(--ink);
+  opacity: 0;
+  animation: splash-mark-in 960ms cubic-bezier(0.16, 1, 0.32, 1) 180ms forwards;
+}
+.setup-splash-mark .entry-mark {
+  display: grid;
+}
+.setup-splash-mark .mark {
+  width: 84px;
+  height: 84px;
+  color: var(--ink);
+}
+@keyframes splash-aura-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.76);
+  }
+  70% {
+    opacity: 0.92;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+}
+@keyframes splash-mark-in {
+  0% {
+    opacity: 0;
+    transform: translateY(24px) scale(0.84);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.setup-page {
+  display: grid;
+  height: 100%;
+  overflow: auto;
+  padding: 16px 16px 24px;
+  place-items: center;
+  background: transparent;
+}
+.setup-sheet {
+  width: min(100%, 468px);
+  border: 1px solid var(--line);
+  border-radius: max(22px, calc(var(--radius) + 8px));
+  background: color-mix(in srgb, var(--panel) 84%, transparent);
+  backdrop-filter: blur(22px);
+  box-shadow: var(--shadow);
+  animation: setup-sheet-in 420ms cubic-bezier(0.16, 1, 0.32, 1) both;
+}
+@keyframes setup-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.setup-sign {
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  border-radius: 10px;
+}
+.setup-sign .entry-mark {
+  display: grid;
+}
+.setup-sign .mark {
+  width: 22px;
+  height: 22px;
+  color: var(--ink);
+}
+.setup-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 22px clamp(19px, 3vw, 31px);
+}
+.setup-topline {
+  min-height: 45px;
+  gap: 12px;
+  display: flex;
+  align-items: center;
+}
+.setup-progress {
+  display: flex;
+  gap: 5px;
+  margin-left: auto;
+}
+.setup-progress i {
+  width: 17px;
+  height: 3px;
+  border-radius: 4px;
+  background: var(--line);
+}
+.setup-progress i[data-current='true'] {
+  background: var(--ink);
+}
+.setup-content {
+  flex: 1;
+}
+.setup-sheet h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(23px, 3.2vw, 33px);
+  font-family: var(--display-font);
+  font-weight: 560;
+  letter-spacing: -0.026em;
+  line-height: 1.13;
+}
+.setup-sheet p,
+.setup-import small {
+  color: var(--muted);
+}
+.setup-sheet p {
+  margin: 7px 0 17px;
+  max-width: 38ch;
+}
+.setup-fields {
+  display: grid;
+  gap: 12px;
+}
+.setup-fields label {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+.setup-fields label span,
+.setup-styles legend {
+  font-weight: 580;
+}
+.setup-fields select,
+.setup-fields input {
+  min-height: 36px;
+  border-radius: 999px;
+  padding-inline: 13px;
+  background: color-mix(in srgb, var(--ink) 5.5%, transparent);
+  border: 1px solid var(--line);
+}
+.setup-styles {
+  min-width: 0;
+}
+.setup-styles legend {
+  margin-bottom: 6px;
+}
+.setup-styles .style-tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.setup-styles .style-mini {
+  height: 30px;
+}
+.setup-import {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.setup-import small {
+  display: block;
+  margin-top: 2px;
+}
+.setup-actions {
+  display: flex;
+  gap: 9px;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+.setup-actions .button {
+  min-height: 35px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .browser[data-motion='true']:not([data-effects='off']) .setup-content {
+    animation: surface-in 240ms var(--motion-ease) both;
+  }
+}

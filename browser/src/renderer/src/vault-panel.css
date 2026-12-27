@@ -1,0 +1,166 @@
+.vault-panel {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.vault-detail {
+  margin: 0;
+  color: var(--muted);
+}
+
+.vault-status:empty {
+  margin-top: -12px;
+}
+
+.vault-toolbar,
+.vault-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.vault-toolbar {
+  justify-content: space-between;
+}
+
+.vault-search {
+  flex: 1 1 160px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding-inline: 13px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
+.vault-search input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  outline: 0;
+  background: transparent;
+}
+
+.vault-search:focus-within {
+  outline: none;
+  border-color: color-mix(in srgb, var(--ink) 18%, transparent);
+  background: color-mix(in srgb, var(--ink) 7.5%, transparent);
+}
+
+.vault-card {
+  min-width: 0;
+  background: color-mix(in srgb, var(--field) 72%, transparent);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--line);
+  border-radius: max(16px, calc(var(--radius) + 4px));
+}
+
+.vault-notice {
+  padding: 18px;
+  color: var(--muted);
+}
+
+.vault-form {
+  display: grid;
+  gap: 12px;
+  padding: clamp(12px, 3cqw, 18px);
+}
+
+.vault-form h2 {
+  margin: 0;
+  font-size: 1.15em;
+}
+
+.vault-form label {
+  display: grid;
+  gap: 5px;
+  color: var(--ink);
+  font-weight: 620;
+}
+
+.vault-form input {
+  min-height: 36px;
+  padding-inline: 13px;
+  font-weight: 400;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.vault-form .vault-actions {
+  justify-content: end;
+}
+
+.vault-list {
+  list-style: none;
+  padding: 0 clamp(10px, 2cqw, 15px);
+  margin: 0;
+}
+
+.vault-login {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 12px;
+  row-gap: 8px;
+  min-height: 56px;
+  padding-block: 9px;
+}
+
+.vault-login + .vault-login {
+  border-top: 1px solid var(--line);
+}
+
+.vault-login-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.vault-glyph {
+  flex: none;
+  width: 33px;
+  height: 33px;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--accent) 15%, var(--field));
+  border-radius: max(5px, calc(var(--radius) - 2px));
+}
+
+.vault-login-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.vault-login-name small,
+.vault-form small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.vault-revealed {
+  width: 100%;
+  user-select: text;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-family: ui-monospace, monospace;
+  color: var(--ink);
+  background: var(--paper);
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: max(5px, calc(var(--radius) - 2px));
+}
+
+.vault-more {
+  justify-self: start;
+}

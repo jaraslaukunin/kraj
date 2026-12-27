@@ -1,0 +1,150 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createServer } from 'node:http'
+import { once } from 'node:events'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { _electron } from 'playwright-core'
+
+function samplePDF() {
+  const objects = [
+    '<</Type /Catalog /Pages 2 0 R>>',
+    '<</Type /Pages /Count 1 /Kids [3 0 R]>>',
+    '<</Type /Page /Parent 2 0 R /MediaBox [0 0 300 300]>>',
+  ]
+  let text = '%PDF-1.4\n'
+  const offsets = [0]
+  for (const [index, object] of objects.entries()) {
+    offsets.push(text.length)
+    text += `${index + 1} 0 obj\n${object}\nendobj\n`
+  }
+  const xref = text.length
+  text += 'xref\n0 4\n0000000000 65535 f \n'
+  for (const offset of offsets.slice(1)) text += String(offset).padStart(10, '0') + ' 00000 n \n'
+  return text + 'trailer\n<</Size 4 /Root 1 0 R>>\nstartxref\n' + xref + '\n%%EOF\n'
+}
+
+test('PDF viewer and explicit OpenAI handoff', { timeout: 35000 }, async (t) => {
+  const pdf = samplePDF()
+  const profile = await mkdtemp(join(tmpdir(), 'kraj-pdf-desktop-'))
+  const local = join(profile, 'Homework.pdf')
+  await writeFile(local, pdf)
+  const server = createServer((request, response) => {
+    if (request.url === '/document') {
+      response.writeHead(200, {
+        'Content-Type': 'application/pdf',
+        'Cache-Control': 'max-age=300',
+        ETag: '"fixture"',
+      })
+      response.end(pdf)
+    } else {
+      response.writeHead(200, { 'Content-Type': 'text/html' })
+      response.end('<title>Regular page</title> regular page')
+    }
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const origin = 'http://127.0.0.1:' + server.address().port
+  const desktop = await _electron.launch({ args: ['.', '--user-data-dir=' + profile] })
+  t.after(async () => {
+    await desktop.close()
+    await new Promise((done) => server.close(done))
+    await rm(profile, { recursive: true, force: true })
+  })
+  const fixtureKey = 'sk-pdf-desktop-fixture'
+  await desktop.evaluate(({ dialog, safeStorage }, path) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] })
+    safeStorage.isAsyncEncryptionAvailable = async () => true
+    safeStorage.getSelectedStorageBackend = () => 'kwallet6'
+    safeStorage.encryptStringAsync = async (value) =>
+      Buffer.from(value.split('').reverse().join(''))
+    safeStorage.decryptStringAsync = async (bytes) => ({
+      result: bytes.toString().split('').reverse().join(''),
+      shouldReEncrypt: false,
+    })
+    globalThis.pdfRequests = []
+    const fetch = globalThis.fetch
+    globalThis.fetch = async (url, options) => {
+      if (url !== 'https://api.openai.com/v1/responses') return fetch(url, options)
+      globalThis.pdfRequests.push({
+        bearer: options.headers.Authorization,
+        body: JSON.parse(options.body),
+      })
+      return Response.json({
+        output: [
+          { type: 'message', content: [{ type: 'output_text', text: 'Homework summary.' }] },
+        ],
+      })
+    }
+  }, local)
+  const requests = () => desktop.evaluate(() => globalThis.pdfRequests)
+  const page = await desktop.firstWindow()
+  await page.locator('.browser').waitFor()
+  const run = (input) => page.evaluate((command) => window.browser.run(command), input)
+
+  await run({ type: 'settings', value: { setupComplete: true } })
+  await run({ type: 'navigate', value: origin + '/not-a-document.pdf' })
+  const slot = page.locator('.site-background')
+  await slot.waitFor()
+  assert.equal(await page.locator('.pdf-handoff').count(), 0)
+  await run({ type: 'navigate', value: origin + '/document' })
+  await page.getByRole('button', { name: 'Connect OpenAI', exact: true }).waitFor()
+  assert.deepEqual(await requests(), [])
+
+  await page.getByRole('button', { name: 'Connect OpenAI', exact: true }).click()
+  await page.getByLabel('OpenAI API key', { exact: true }).fill(fixtureKey)
+  await page.getByRole('button', { name: 'Save key', exact: true }).click()
+  const send = page.getByRole('button', { name: 'Send to OpenAI', exact: true })
+  await send.waitFor()
+  assert.deepEqual(await requests(), [])
+  const encrypted = await readFile(join(profile, 'openai-pdf-credential.enc'), 'utf8')
+  assert.equal(encrypted.includes(fixtureKey), false)
+  assert.equal((await page.evaluate(() => window.browser.snapshot())).pdfAIConfigured, true)
+  assert.equal(
+    JSON.stringify(await page.evaluate(() => window.browser.snapshot())).includes(fixtureKey),
+    false,
+  )
+
+  // Loopback documents never get forwarded from an opened web tab. The user can choose a local copy.
+  await send.click()
+  await page.getByRole('button', { name: 'Choose saved PDF…', exact: true }).waitFor()
+  assert.deepEqual(await requests(), [])
+
+  await run({ type: 'pdfOpenLocal' })
+  await page.locator('.pdf-handoff').getByText('Homework.pdf', { exact: true }).waitFor()
+  assert.deepEqual(await requests(), [])
+  const active = await page.evaluate(async () => {
+    const state = await window.browser.snapshot()
+    return state.tabs.find(({ id }) => id === state.activeId)
+  })
+  assert.equal(active.pdf.kind, 'local')
+  assert.equal(active.url.startsWith('kraj-pdf:'), true)
+  assert.equal(active.url.includes(profile), false)
+
+  await send.click()
+  await page.getByText('Homework summary.', { exact: true }).waitFor()
+  const [submitted] = await requests()
+  assert.equal((await requests()).length, 1)
+  assert.equal(submitted.bearer, 'Bearer ' + fixtureKey)
+  assert.equal(submitted.body.store, false)
+  assert.equal(
+    submitted.body.input[0].content[0].file_data,
+    'data:application/pdf;base64,' + Buffer.from(pdf).toString('base64'),
+  )
+
+  await run({ type: 'navigate', value: origin + '/away' })
+  await assert.rejects(
+    run({ type: 'pdfSend', id: active.pdf.id, chooseCopy: false }),
+    /open PDF has changed/i,
+  )
+  assert.equal((await requests()).length, 1)
+  const newWindow = desktop.waitForEvent('window')
+  await run({ type: 'private' })
+  const privatePage = await newWindow
+  await privatePage.locator('.browser').waitFor()
+  await assert.rejects(
+    privatePage.evaluate(() => window.browser.run({ type: 'pdfOpenLocal' })),
+    /regular windows only/i,
+  )
+})
