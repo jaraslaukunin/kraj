@@ -5,6 +5,9 @@ import { profileTextBe, profileTextRu } from './profile-text'
 const russian = {
   ...pdfText,
   ...profileTextRu,
+  'Include page text': 'Добавить текст страницы',
+  'Page text is unavailable.': 'Текст страницы недоступен.',
+  'Use the PDF controls to share this document.': 'Для отправки документа используй панель PDF.',
   'Default browser': 'Браузер по умолчанию',
   'Kraj is the default browser': 'Kraj — браузер по умолчанию',
   'Kraj is not the default browser': 'Для веб-ссылок выбран другой браузер',
@@ -616,6 +619,10 @@ const russian = {
 const belarusian: Record<keyof typeof russian, string> = {
   ...pdfTextBe,
   ...profileTextBe,
+  'Include page text': 'Дадаць тэкст старонкі',
+  'Page text is unavailable.': 'Тэкст старонкі недаступны.',
+  'Use the PDF controls to share this document.':
+    'Для адпраўкі дакумента выкарыстоўвай панэль PDF.',
   'Default browser': 'Браўзер па змаўчанні',
   'Kraj is the default browser': 'Kraj — браўзер па змаўчанні',
   'Kraj is not the default browser': 'Для вэб-спасылак выбраны іншы браўзер',

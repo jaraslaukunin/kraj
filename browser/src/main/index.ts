@@ -25,7 +25,8 @@ if (!app.requestSingleInstanceLock()) {
   const openFile = (value: string) => {
     try {
       const file = value.startsWith('file:') ? fileURLToPath(value) : value
-      if (!isAbsolute(file) || !/\.html?$/i.test(file) || !statSync(file).isFile()) return false
+      if (!isAbsolute(file) || !/\.(?:html?|pdf)$/i.test(file) || !statSync(file).isFile())
+        return false
       if (windows) windows.openExternalFile(file)
       else pendingFiles.push(file)
       return true

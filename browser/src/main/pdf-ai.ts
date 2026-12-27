@@ -237,15 +237,19 @@ export class PdfAI {
     })
     const path = result.filePaths[0]
     if (result.canceled || !path || window.isDestroyed()) return undefined
+    return this.read(path, language)
+  }
+
+  private async read(path: string, language: Language) {
     const bytes = await readLocalPDF(path).catch(() => undefined)
     if (!bytes) throw new Error(translate(language, 'Choose a PDF file up to 12 MB.'))
     return { name: filename(basename(path)), bytes }
   }
 
-  async open(window: BrowserWindow, session: Session, language: Language) {
+  async open(window: BrowserWindow, session: Session, language: Language, file?: string) {
     if (this.local.size >= 4)
       throw new Error(translate(language, 'Too many local PDFs are open. Close one and try again.'))
-    const picked = await this.pick(window, language)
+    const picked = await (file ? this.read(file, language) : this.pick(window, language))
     if (!picked || window.isDestroyed()) return undefined
     if (this.local.size >= 4)
       throw new Error(translate(language, 'Too many local PDFs are open. Close one and try again.'))

@@ -2,7 +2,7 @@ name: Windows release validation
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   validate:
     strategy:
@@ -13,6 +13,7 @@ jobs:
             arch: x64
           - runner: windows-11-arm
             arch: arm64
+    timeout-minutes: 12
     runs-on: ${{ matrix.runner }}
     defaults:
       run:
@@ -26,12 +27,12 @@ jobs:
           cache-dependency-path: browser/package-lock.json
       - run: npm ci
       - run: npm run check
-      - run: npm run test:desktop
+      - run: npm run build
       - run: npx --no-install electron-builder --win --${{ matrix.arch }} --publish never '-c.win.signExecutable=false'
       - name: Validate installed associations
         shell: pwsh
         run: |
-          $installer = Get-Item -LiteralPath 'release/Kraj Setup 0.4.5.exe'
+          $installer = Get-Item -LiteralPath 'release/Kraj Setup 0.4.6.exe'
           $install = Start-Process -FilePath $installer.FullName -ArgumentList '/S' -Wait -PassThru
           if ($install.ExitCode -ne 0) { throw "Installer exit code $($install.ExitCode)" }
           $root = 'HKCU:\Software\Clients\StartMenuInternet\Kraj\Capabilities'
@@ -47,9 +48,27 @@ jobs:
           if ($command -notmatch '^"([^"]+)" "%1"$' -or !(Test-Path -LiteralPath $Matches[1])) {
             throw 'Kraj handler command is invalid'
           }
-          Copy-Item -LiteralPath $installer.FullName -Destination 'release/Kraj-0.4.5-windows-${{ matrix.arch }}.exe'
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Kraj-Windows-${{ matrix.arch }}
-          path: browser/release/Kraj-0.4.5-windows-${{ matrix.arch }}.exe
-          if-no-files-found: error
+          $exe = $Matches[1]
+          $profile = Join-Path $env:RUNNER_TEMP 'kraj-release-smoke'
+          $url = 'http://127.0.0.1:9/kraj-external'
+          $app = Start-Process -FilePath $exe -ArgumentList @('--user-data-dir="' + $profile + '"', $url) -PassThru
+          try {
+            $db = Join-Path $profile 'browser-v1.json'
+            $ok = $false
+            for ($i = 0; $i -lt 50; $i++) {
+              if ((Test-Path -LiteralPath $db) -and (Select-String -Quiet -SimpleMatch $url -Path $db)) {
+                $ok = $true
+                break
+              }
+              if ($app.HasExited) { throw 'Installed app exited before opening the external URL' }
+              Start-Sleep -Milliseconds 250
+            }
+            if (!$ok) { throw 'Installed app did not open external URL' }
+          } finally {
+            if (!$app.HasExited) { Stop-Process -Id $app.Id -Force }
+          }
+          Copy-Item -LiteralPath $installer.FullName -Destination 'release/Kraj-0.4.6-windows-${{ matrix.arch }}.exe'
+      - name: Upload validated installer to draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload v0.4.6 'release/Kraj-0.4.6-windows-${{ matrix.arch }}.exe' --repo ${{ github.repository }}

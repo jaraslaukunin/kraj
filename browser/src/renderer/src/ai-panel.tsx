@@ -2,7 +2,7 @@ import './ai-panel.css'
 import { useState } from 'react'
 import { ArrowUp, Check, Copy, FileText, Sparkles } from 'lucide-react'
 import { aiProviderMeta } from '../../shared/ai'
-import type { Snapshot } from '../../shared/model'
+import { webURL, type Snapshot } from '../../shared/model'
 import { humanAddress } from './ui'
 import { useText } from './text'
 
@@ -17,7 +17,8 @@ export function AIPanel({
 }) {
   const t = useText()
   const active = state.tabs.find(({ id }) => id === state.activeId)
-  const canSharePage = !state.private && !!active?.url && !active.error
+  const canSharePage =
+    !state.private && !!active?.ready && !!webURL(active.url) && !active.error && !active.pdf
   const [prompt, setPrompt] = useState('')
   const [includePage, setIncludePage] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -40,7 +41,7 @@ export function AIPanel({
         prompt: trimmed,
         includePage: canSharePage && includePage,
       })
-      setAnswer(result.answer)
+      if (result) setAnswer(result.answer)
     } catch (failure) {
       setError(
         String(failure instanceof Error ? failure.message : failure).replace(
@@ -129,8 +130,12 @@ export function AIPanel({
               onClick={() => setIncludePage((current) => !current)}
             >
               <FileText size={12} />
-              <span>{humanAddress(active.url)}</span>
+              <span>
+                {t('Include page text')} · {humanAddress(active.url)}
+              </span>
             </button>
+          ) : active?.pdf ? (
+            <span>{t('Use the PDF controls to share this document.')}</span>
           ) : (
             <span />
           )}

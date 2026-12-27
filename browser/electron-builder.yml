@@ -42,6 +42,10 @@ mac:
         CFBundleTypeRole: Viewer
         LSHandlerRank: Alternate
         LSItemContentTypes: [public.html]
+      - CFBundleTypeName: PDF document
+        CFBundleTypeRole: Viewer
+        LSHandlerRank: Alternate
+        LSItemContentTypes: [com.adobe.pdf]
     NSCameraUsageDescription: Kraj uses your camera when you allow a website to access it.
     NSMicrophoneUsageDescription: Kraj uses your microphone when you allow a website to access it.
 win:

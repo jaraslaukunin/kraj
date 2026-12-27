@@ -301,6 +301,13 @@ export class WindowManager {
   openExternalFile(file: string) {
     this.open()
     const context = Array.from(this.windows.values()).find(({ privateWindow }) => !privateWindow)
+    if (!context) return
+    if (/\.pdf$/i.test(file)) {
+      void this.openPDF(context, file).catch((error: unknown) => {
+        if (!context.window.isDestroyed()) dialog.showErrorBox('Kraj', String(error))
+      })
+      return
+    }
     context?.tabs.create(
       pathToFileURL(file).href,
       false,
@@ -330,11 +337,12 @@ export class WindowManager {
     }
   }
 
-  private async openPDF(context: BrowserContext) {
+  private async openPDF(context: BrowserContext, file?: string) {
     const pdf = await this.pdf.open(
       context.window,
       context.partition,
       this.settings.value.chrome.language,
+      file,
     )
     if (!pdf) return
     try {
@@ -593,7 +601,8 @@ export class WindowManager {
         if (command.includePage) {
           const contents = tabs.contents
           const tab = tabs.active
-          if (!contents || !tab || !webURL(contents.getURL())) return
+          if (!contents || !tab || !webURL(contents.getURL()))
+            throw new Error(t('Page text is unavailable.'))
           const url = contents.getURL()
           const choice = await dialog.showMessageBox(window, {
             type: 'question',
@@ -612,7 +621,8 @@ export class WindowManager {
           )
             return
           page = await extractPageContext(tab.tab.id, contents)
-          if (!page || tabs.contents !== contents || this.settings.value.ai !== ai) return
+          if (tabs.contents !== contents || this.settings.value.ai !== ai) return
+          if (!page) throw new Error(t('Page text is unavailable.'))
         }
         return this.ai.ask(ai, command.prompt, page, language)
       }

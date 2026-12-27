@@ -139,6 +139,33 @@ test('PDF viewer and explicit OpenAI handoff', { timeout: 35000 }, async (t) => 
     /open PDF has changed/i,
   )
   assert.equal((await requests()).length, 1)
+  await page.waitForFunction(async () => {
+    const state = await window.browser.snapshot()
+    return state.tabs.some(
+      (tab) => tab.id === state.activeId && tab.ready && tab.title === 'Regular page',
+    )
+  })
+  await desktop.evaluate(({ dialog }) => {
+    dialog.showMessageBox = async () => ({ response: 1, checkboxChecked: false })
+    const fetch = globalThis.fetch
+    globalThis.fetch = async (url, options) => {
+      if (!String(url).endsWith('/api/chat')) return fetch(url, options)
+      const message = JSON.parse(options.body).messages.at(-1).content
+      return Response.json({
+        message: {
+          content: message.includes('regular page') ? 'Text received' : 'Missing context',
+        },
+      })
+    }
+  })
+  const answer = await run({ type: 'aiAsk', prompt: 'Summarize', includePage: true })
+  assert.equal(answer.answer, 'Text received')
+
+  await desktop.evaluate(({ app }, file) => {
+    app.emit('second-instance', {}, ['Kraj', file])
+  }, local)
+  await page.locator('.pdf-handoff').getByText('Homework.pdf', { exact: true }).waitFor()
+
   const newWindow = desktop.waitForEvent('window')
   await run({ type: 'private' })
   const privatePage = await newWindow
