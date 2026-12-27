@@ -187,4 +187,43 @@ test('PDF viewer and explicit OpenAI handoff', { timeout: 35000 }, async (t) => 
     privatePage.evaluate(() => window.browser.run({ type: 'pdfOpenLocal' })),
     /regular windows only/i,
   )
+  await privatePage.close()
+
+  await desktop.evaluate(({ session }) => {
+    session.fromPartition('persist:kraj-web').protocol.handle('https', (request) => {
+      const url = new URL(request.url)
+      if (url.origin !== 'https://chatgpt.com') return new Response(null, { status: 404 })
+      return new Response(
+        url.pathname === '/chat'
+          ? '<title>Composer</title><input type="file" accept=".pdf" onchange="document.title = this.files[0].name">'
+          : '<title>Sign in</title>',
+        { headers: { 'Content-Type': 'text/html' } },
+      )
+    })
+  })
+  const pdfId = await page.evaluate(async () => {
+    const state = await window.browser.snapshot()
+    return state.tabs.find((tab) => tab.id === state.activeId)?.pdf?.id
+  })
+  assert.ok(pdfId)
+  await run({ type: 'pdfWebOpen', id: pdfId, provider: 'chatgpt' })
+  await page.waitForFunction(() =>
+    window.browser.snapshot().then((state) => state.pendingPdf?.name === 'Homework.pdf'),
+  )
+  const saved = await readFile(join(profile, 'pending-web-pdf.enc'), 'utf8')
+  assert.ok(!saved.includes(Buffer.from(pdf).toString('base64')))
+  await run({ type: 'navigate', value: 'https://chatgpt.com/chat' })
+  await page.waitForFunction(() =>
+    window.browser
+      .snapshot()
+      .then(
+        (state) =>
+          state.pendingPdf?.attached &&
+          state.tabs.some(
+            (tab) => tab.title === 'Homework.pdf' && tab.url === 'https://chatgpt.com/chat',
+          ),
+      ),
+  )
+  await run({ type: 'pdfWebDiscard' })
+  assert.equal((await page.evaluate(() => window.browser.snapshot())).pendingPdf, undefined)
 })

@@ -24,11 +24,12 @@ import {
   X,
 } from 'lucide-react'
 import type { ToolbarItem } from '../../shared/appearance'
+import { pdfWebProviders } from '../../shared/pdf-web'
 import { isGooglePasskeyPage } from '../../shared/navigation'
 import { PageError } from './page-error'
 import { useText } from './text'
 import { feedback, useExit } from './motion'
-import type { Snapshot } from '../../shared/model'
+import { webURL, type Snapshot } from '../../shared/model'
 import type { Shortcut } from '../../shared/bindings'
 import type { Viewport } from '../../shared/ipc'
 import { Omnibox } from './omnibox'
@@ -281,6 +282,11 @@ function BrowserShell({ state }: { state: Snapshot }) {
     '--ambient-strength': (settings.chrome.ambientIntensity / 100).toFixed(2),
   } as CSSProperties
 
+  const pendingPdf = state.pendingPdf
+  const onPendingPdfSite =
+    pendingPdf &&
+    active &&
+    webURL(active.url)?.origin === pdfWebProviders[pendingPdf.provider].origin
   const toolbar = !settings.zen && <Omnibox state={state} tab={active} side={sideAddress} />
   const manage = () => {
     setSection('Layout & Tabs')
@@ -426,7 +432,7 @@ function BrowserShell({ state }: { state: Snapshot }) {
             active &&
             isGooglePasskeyPage(active.url) &&
             state.platform === 'darwin' && (
-              <div className="google-signin-options">
+              <div className="browser-context-notice">
                 <span>
                   {t('On the Google page, choose “Try another way” to see your sign-in options.')}
                 </span>
@@ -438,6 +444,29 @@ function BrowserShell({ state }: { state: Snapshot }) {
                 </button>
               </div>
             )}
+          {!setup && !panel && pendingPdf && (
+            <div className="browser-context-notice">
+              <span>
+                {pendingPdf.name} · {pdfWebProviders[pendingPdf.provider].name} ·{' '}
+                {t(pendingPdf.attached ? 'Attached to web chat' : 'PDF saved for web chat')}
+              </span>
+              <div className="settings-actions">
+                {!pendingPdf.attached && (
+                  <button
+                    className="button"
+                    onClick={() =>
+                      void run({ type: onPendingPdfSite ? 'pdfWebAttach' : 'pdfWebResume' })
+                    }
+                  >
+                    {t(onPendingPdfSite ? 'Attach PDF' : 'Open web chat')}
+                  </button>
+                )}
+                <button className="button" onClick={() => void run({ type: 'pdfWebDiscard' })}>
+                  {t('Remove saved copy')}
+                </button>
+              </div>
+            </div>
+          )}
           {find && active?.url && !panel && <FindBar key={active.id} />}
           <div ref={viewport} className="web-slot">
             {setup ? (

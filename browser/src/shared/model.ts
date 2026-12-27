@@ -1,3 +1,4 @@
+import type { PendingPdf } from './pdf-web'
 import { defaultNetwork } from './network'
 import { defaultAISettings } from './ai'
 import type { z } from 'zod'
@@ -133,6 +134,7 @@ export type Snapshot = {
   history: Entry[]
   downloads: Download[]
   fullscreen: boolean
+  pendingPdf?: PendingPdf
   defaultBrowser?: boolean
   platform: string
   closedCount: number

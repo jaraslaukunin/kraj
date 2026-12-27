@@ -91,6 +91,9 @@ const simple = z.strictObject({
     'listCards',
     'makeDefaultBrowser',
     'googleSignInOptions',
+    'pdfWebResume',
+    'pdfWebAttach',
+    'pdfWebDiscard',
   ]),
 })
 export const commandSchema = z.union([
@@ -107,6 +110,11 @@ export const commandSchema = z.union([
   z.strictObject({ type: z.literal('importProfile'), restoreLayout: z.boolean() }),
   z.strictObject({ type: z.literal('pdfSaveKey'), value: z.string().trim().min(1).max(600) }),
   z.strictObject({ type: z.literal('pdfSend'), id, chooseCopy: z.boolean() }),
+  z.strictObject({
+    type: z.literal('pdfWebOpen'),
+    id,
+    provider: z.enum(['chatgpt', 'gemini', 'claude']),
+  }),
   z.strictObject({ type: z.literal('aiSaveKey'), value: z.string().trim().min(1).max(600) }),
   z.strictObject({
     type: z.literal('aiAsk'),

@@ -160,6 +160,7 @@ export class TabManager {
     this.list.push(item)
     if (!background || !this.active) this.select(id)
     else this.publish(true)
+    return id
   }
 
   openPDF(pdf: LocalPdf) {

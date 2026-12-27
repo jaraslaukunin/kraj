@@ -301,6 +301,19 @@ export class PdfAI {
     }
   }
 
+  async prepareWeb(window: BrowserWindow, target: () => PdfTarget | undefined, language: Language) {
+    const original = target()
+    if (!original) return
+    const cached = original.local?.bytes ?? (await readCachedPDF(original).catch(() => undefined))
+    if (cached === 'oversize')
+      throw new Error(translate(language, 'This PDF exceeds the 12 MB limit.'))
+    const picked = cached
+      ? { name: original.source.name, bytes: cached }
+      : await this.pick(window, language)
+    if (!picked || window.isDestroyed() || target()?.source.id !== original.source.id) return
+    return picked
+  }
+
   async send(
     window: BrowserWindow,
     target: () => PdfTarget | undefined,

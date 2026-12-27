@@ -1386,7 +1386,7 @@ kbd {
     var(--paper);
 }
 
-.google-signin-options {
+.browser-context-notice {
   display: flex;
   align-items: center;
   justify-content: space-between;

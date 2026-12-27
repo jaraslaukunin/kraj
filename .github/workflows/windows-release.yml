@@ -28,11 +28,13 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run build
+      - run: node --test tests/pdf-desktop.mjs
+        timeout-minutes: 2
       - run: npx --no-install electron-builder --win --${{ matrix.arch }} --publish never '-c.win.signExecutable=false'
       - name: Validate installed associations
         shell: pwsh
         run: |
-          $installer = Get-Item -LiteralPath 'release/Kraj Setup 0.4.6.exe'
+          $installer = Get-Item -LiteralPath 'release/Kraj Setup 0.4.7.exe'
           $install = Start-Process -FilePath $installer.FullName -ArgumentList '/S' -Wait -PassThru
           if ($install.ExitCode -ne 0) { throw "Installer exit code $($install.ExitCode)" }
           $root = 'HKCU:\Software\Clients\StartMenuInternet\Kraj\Capabilities'
@@ -68,8 +70,8 @@ jobs:
           } finally {
             if (!$app.HasExited) { Stop-Process -Id $app.Id -Force }
           }
-          Copy-Item -LiteralPath $installer.FullName -Destination 'release/Kraj-0.4.6-windows-${{ matrix.arch }}.exe'
+          Copy-Item -LiteralPath $installer.FullName -Destination 'release/Kraj-0.4.7-windows-${{ matrix.arch }}.exe'
       - name: Upload validated installer to draft release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload v0.4.6 'release/Kraj-0.4.6-windows-${{ matrix.arch }}.exe' --repo ${{ github.repository }}
+        run: gh release upload v0.4.7 'release/Kraj-0.4.7-windows-${{ matrix.arch }}.exe' --repo ${{ github.repository }}

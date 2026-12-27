@@ -1,7 +1,7 @@
 {
   "name": "kraj",
   "productName": "Kraj",
-  "version": "0.4.6",
+  "version": "0.4.7",
   "private": true,
   "description": "A customizable desktop browser",
   "main": "out/main/index.js",

@@ -5,6 +5,19 @@ import { profileTextBe, profileTextRu } from './profile-text'
 const russian = {
   ...pdfText,
   ...profileTextRu,
+  'Web chat': 'Веб-чат',
+  'Open web chat and attach PDF': 'Открыть веб-чат и прикрепить PDF',
+  'Attached to web chat': 'PDF прикреплён к веб-чату',
+  'PDF saved for web chat': 'PDF сохранён для веб-чата',
+  'Attach PDF': 'Прикрепить PDF',
+  'Open web chat': 'Открыть веб-чат',
+  'Remove saved copy': 'Удалить сохранённую копию',
+  'Open the file upload control in the chat and try again.':
+    'Открой загрузку файлов в чате и попробуй снова.',
+  'Discard the pending PDF before choosing another.':
+    'Удали отложенный PDF, прежде чем выбрать другой.',
+  'System encryption is unavailable for the pending PDF.':
+    'Системное шифрование для отложенного PDF недоступно.',
   'Include page text': 'Добавить текст страницы',
   'Page text is unavailable.': 'Текст страницы недоступен.',
   'Use the PDF controls to share this document.': 'Для отправки документа используй панель PDF.',
@@ -619,6 +632,19 @@ const russian = {
 const belarusian: Record<keyof typeof russian, string> = {
   ...pdfTextBe,
   ...profileTextBe,
+  'Web chat': 'Вэб-чат',
+  'Open web chat and attach PDF': 'Адкрыць вэб-чат і прымацаваць PDF',
+  'Attached to web chat': 'PDF прымацаваны да вэб-чата',
+  'PDF saved for web chat': 'PDF захаваны для вэб-чата',
+  'Attach PDF': 'Прымацаваць PDF',
+  'Open web chat': 'Адкрыць вэб-чат',
+  'Remove saved copy': 'Выдаліць захаваную копію',
+  'Open the file upload control in the chat and try again.':
+    'Адкрый загрузку файлаў у чаце і паспрабуй яшчэ раз.',
+  'Discard the pending PDF before choosing another.':
+    'Выдалі адкладзены PDF, перш чым выбраць іншы.',
+  'System encryption is unavailable for the pending PDF.':
+    'Сістэмнае шыфраванне для адкладзенага PDF недаступнае.',
   'Include page text': 'Дадаць тэкст старонкі',
   'Page text is unavailable.': 'Тэкст старонкі недаступны.',
   'Use the PDF controls to share this document.':

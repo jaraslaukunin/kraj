@@ -1,6 +1,7 @@
 import './pdf-handoff.css'
 import { useState } from 'react'
 import { ArrowUpRight, FileText, KeyRound, X } from 'lucide-react'
+import { pdfWebProviders, recentPdfProvider, type PdfWebProvider } from '../../shared/pdf-web'
 import type { PdfDocument } from '../../shared/model'
 import { useText } from './text'
 import { run, useBrowser } from './store'
@@ -16,6 +17,9 @@ export function PdfHandoff({
   dismiss: () => void
 }) {
   const t = useText()
+  const history = useBrowser((ui) => ui.state?.history)
+  const pending = useBrowser((ui) => ui.state?.pendingPdf)
+  const [provider, setProvider] = useState<PdfWebProvider>(() => recentPdfProvider(history ?? []))
   const [key, setKey] = useState('')
   const [connecting, setConnecting] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -66,6 +70,35 @@ export function PdfHandoff({
           <X size={15} />
         </IconButton>
       </div>
+      {!pending && (
+        <div className="pdf-handoff-form">
+          <select
+            aria-label={t('Web chat')}
+            value={provider}
+            onChange={(event) => setProvider(event.target.value as PdfWebProvider)}
+          >
+            {Object.entries(pdfWebProviders).map(([id, option]) => (
+              <option value={id} key={id}>
+                {option.name}
+              </option>
+            ))}
+          </select>
+          <button
+            className="button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true)
+              try {
+                await run({ type: 'pdfWebOpen', id: document.id, provider })
+              } finally {
+                setBusy(false)
+              }
+            }}
+          >
+            {t('Open web chat and attach PDF')}
+          </button>
+        </div>
+      )}
       {connecting && !configured && (
         <form
           className="pdf-handoff-form"

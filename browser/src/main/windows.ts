@@ -38,6 +38,8 @@ import { DownloadManager } from './downloads'
 import { TabManager } from './tabs'
 import { ThemeManager } from './theme'
 import { PdfAI } from './pdf-ai'
+import { PdfWebDraft } from './pdf-web'
+import { pdfWebProviders } from '../shared/pdf-web'
 import { AICoordinator, extractPageContext } from './ai'
 import { NetworkManager, openWireGuard } from './network'
 import type { Vault } from './vault'
@@ -70,6 +72,9 @@ export class WindowManager {
   private workspaces = new WorkspaceManager(this.storage)
   private sessions = new SessionManager(this.storage)
   private theme = new ThemeManager()
+  private pdfWeb = new PdfWebDraft(join(app.getPath('userData'), 'pending-web-pdf.enc'))
+  private pdfWebTab?: string
+  private pdfWebPage?: string
   private pdf = new PdfAI(join(app.getPath('userData'), 'openai-pdf-credential.enc'))
   private ai = new AICoordinator(join(app.getPath('userData'), 'ai-keys-v1.enc'))
   private network = new NetworkManager()
@@ -90,6 +95,7 @@ export class WindowManager {
 
   constructor() {
     setAppIcon(this.nativeAppIcon)
+    void this.pdfWeb.ready().then(() => this.refresh())
     configureChrome(session.fromPartition('kraj-shell'))
     ipcMain.handle(channels.snapshot, (event) => this.snapshot(this.validate(event)))
     ipcMain.handle(channels.sync, (event) => {
@@ -159,6 +165,7 @@ export class WindowManager {
           renderer.getURL() !== trustedURL
         )
           return
+        this.maybeAttachWebPDF(context)
         const next = this.snapshot(context)
         const patch = browserChanges(context.previous, next)
         context.previous = next
@@ -466,6 +473,53 @@ export class WindowManager {
     }
   }
 
+  private maybeAttachWebPDF(context: BrowserContext) {
+    const { tabs, privateWindow } = context
+    const draft = this.pdfWeb.status
+    const contents = tabs.contents
+    if (
+      privateWindow ||
+      !draft ||
+      draft.attached ||
+      !contents ||
+      contents.isDestroyed() ||
+      tabs.active?.tab.id !== this.pdfWebTab ||
+      contents.isLoadingMainFrame()
+    )
+      return
+    const url = webURL(contents.mainFrame.url)
+    if (url?.origin !== pdfWebProviders[draft.provider].origin) {
+      this.pdfWebPage = undefined
+      return
+    }
+    if (this.pdfWebPage === url.href) return
+    this.pdfWebPage = url.href
+    let attempts = 0
+    const attempt = async () => {
+      if (
+        context.window.isDestroyed() ||
+        contents.isDestroyed() ||
+        tabs.contents !== contents ||
+        this.pdfWebPage !== url.href ||
+        this.pdfWebTab !== tabs.active?.tab.id ||
+        contents.mainFrame.url !== url.href ||
+        !this.pdfWeb.status
+      )
+        return
+      const attached = await this.pdfWeb.attach(contents).catch(() => false)
+      if (attached) this.refresh()
+      else if (++attempts < 5) setTimeout(() => void attempt(), 750).unref()
+    }
+    void attempt()
+  }
+
+  private openWebPDF(tabs: TabManager) {
+    const pending = this.pdfWeb.status
+    if (!pending || pending.attached) return
+    this.pdfWebPage = undefined
+    this.pdfWebTab = tabs.create(pdfWebProviders[pending.provider].origin)
+  }
+
   private snapshot(context: BrowserContext): Snapshot {
     const { tabs, privateWindow, window, downloads } = context
     return {
@@ -480,6 +534,7 @@ export class WindowManager {
       downloads: downloads.entries,
       fullscreen: window.isFullScreen(),
       platform: process.platform,
+      pendingPdf: privateWindow ? undefined : this.pdfWeb.status,
       defaultBrowser: this.defaultBrowser,
       closedCount: tabs.closedCount,
       pdfAIConfigured: !privateWindow && this.pdf.configured,
@@ -556,6 +611,49 @@ export class WindowManager {
         `,
           },
         ])
+      }
+      case 'pdfWebOpen':
+      case 'pdfWebResume':
+      case 'pdfWebAttach':
+      case 'pdfWebDiscard': {
+        if (privateWindow) return
+        await this.pdfWeb.ready()
+        switch (command.type) {
+          case 'pdfWebOpen': {
+            if (this.pdfWeb.status)
+              throw new Error(t('Discard the pending PDF before choosing another.'))
+            const picked = await this.pdf.prepareWeb(
+              window,
+              () => tabs.activePDF(command.id),
+              this.settings.value.chrome.language,
+            )
+            if (picked) {
+              await this.pdfWeb.prepare(picked, command.provider)
+              this.openWebPDF(tabs)
+            }
+            break
+          }
+          case 'pdfWebResume':
+            this.openWebPDF(tabs)
+            break
+          case 'pdfWebAttach': {
+            const contents = tabs.contents
+            const draft = this.pdfWeb.status
+            const url = contents && webURL(contents.mainFrame.url)
+            if (!contents || !draft || url?.origin !== pdfWebProviders[draft.provider].origin)
+              return
+            if (!(await this.pdfWeb.attach(contents)) && !this.pdfWeb.status?.attached) {
+              throw new Error(t('Open the file upload control in the chat and try again.'))
+            }
+            break
+          }
+          case 'pdfWebDiscard':
+            await this.pdfWeb.discard()
+            this.pdfWebTab = undefined
+            break
+        }
+        this.refresh()
+        return
       }
       case 'pdfOpenLocal':
       case 'pdfSaveKey':
