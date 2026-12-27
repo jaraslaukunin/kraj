@@ -34,6 +34,14 @@ mac:
   identity: '-'
   hardenedRuntime: true
   extendInfo:
+    CFBundleURLTypes:
+      - CFBundleURLName: Web addresses
+        CFBundleURLSchemes: [http, https]
+    CFBundleDocumentTypes:
+      - CFBundleTypeName: HTML document
+        CFBundleTypeRole: Viewer
+        LSHandlerRank: Alternate
+        LSItemContentTypes: [public.html]
     NSCameraUsageDescription: Kraj uses your camera when you allow a website to access it.
     NSMicrophoneUsageDescription: Kraj uses your microphone when you allow a website to access it.
 win:
@@ -46,3 +54,4 @@ win:
 nsis:
   oneClick: false
   perMachine: false
+  include: build/installer.nsh

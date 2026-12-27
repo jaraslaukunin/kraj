@@ -133,6 +133,7 @@ export type Snapshot = {
   history: Entry[]
   downloads: Download[]
   fullscreen: boolean
+  defaultBrowser?: boolean
   platform: string
   closedCount: number
   pdfAIConfigured?: boolean

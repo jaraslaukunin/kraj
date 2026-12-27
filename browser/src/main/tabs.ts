@@ -141,6 +141,7 @@ export class TabManager {
     workspaceId = this.workspaceId,
     source?: Tab,
     localPdf?: LocalPdf,
+    localTitle?: string,
   ) {
     if (this.disposed) return
     if (this.list.length >= 800) throw new Error('You can open up to 800 tabs.')
@@ -150,7 +151,7 @@ export class TabManager {
       url,
       id,
       workspaceId,
-      title: source?.title ?? localPdf?.name ?? (webURL(url)?.hostname || 'New tab'),
+      title: source?.title ?? localPdf?.name ?? localTitle ?? (webURL(url)?.hostname || 'New tab'),
       pinned: source?.pinned ?? false,
       muted: source?.muted ?? false,
       zoom: source?.zoom ?? 1,
@@ -570,9 +571,10 @@ export class TabManager {
         ...safePreferences,
         session: this.options.session,
         plugins: true,
-        preload: this.options.passwordForms
-          ? join(__dirname, '../preload/credentials.js')
-          : undefined,
+        preload:
+          this.options.passwordForms && !item.tab.url.startsWith('file:')
+            ? join(__dirname, '../preload/credentials.js')
+            : undefined,
       },
     })
     view.setBounds(this.guestBounds())

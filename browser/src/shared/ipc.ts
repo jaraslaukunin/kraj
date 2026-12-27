@@ -89,6 +89,8 @@ const simple = z.strictObject({
     'aiRemoveKey',
     'openWireGuard',
     'listCards',
+    'makeDefaultBrowser',
+    'googleSignInOptions',
   ]),
 })
 export const commandSchema = z.union([
@@ -162,6 +164,7 @@ export type PdfSendResult =
   { status: 'cancelled' | 'choose-copy' } | { status: 'complete'; summary: string }
 export type AIAskResult = { answer: string; pageTitle?: string; pageUrl?: string }
 type Results = {
+  googleSignInOptions: boolean
   aiAsk: AIAskResult
   exportProfile: { exported: boolean }
   importProfile:

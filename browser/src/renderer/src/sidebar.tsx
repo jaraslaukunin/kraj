@@ -1,7 +1,7 @@
 import { useText } from './text'
 import type { ReactNode } from 'react'
 import {
-  ArrowDown,
+  Download,
   Bookmark,
   ChevronDown,
   ChevronsUpDown,
@@ -109,7 +109,7 @@ export function Sidebar({
           </>
         )}
         <IconButton label="Downloads" onClick={() => showPanel('downloads')}>
-          <ArrowDown size={16} />
+          <Download size={16} />
         </IconButton>
         <span className="grow" />
         <IconButton label="Settings" onClick={() => showPanel('settings')}>

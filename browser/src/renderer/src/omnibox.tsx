@@ -1,7 +1,7 @@
 import { useText } from './text'
 import { useLayoutEffect, useState } from 'react'
 import {
-  ArrowDown,
+  Download,
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
@@ -55,7 +55,7 @@ export function Omnibox({ state, tab, side }: { state: Snapshot; tab?: TabState;
       <AddressInput key={tab?.id} state={state} tab={tab} />
       {!side && (
         <IconButton label="Downloads" onClick={() => showPanel('downloads')}>
-          <ArrowDown size={17} />
+          <Download size={17} />
         </IconButton>
       )}
     </div>

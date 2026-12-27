@@ -24,6 +24,7 @@ import {
   X,
 } from 'lucide-react'
 import type { ToolbarItem } from '../../shared/appearance'
+import { isGooglePasskeyPage } from '../../shared/navigation'
 import { PageError } from './page-error'
 import { useText } from './text'
 import { feedback, useExit } from './motion'
@@ -420,6 +421,23 @@ function BrowserShell({ state }: { state: Snapshot }) {
           {!setup && !settings.zen && !state.private && settings.bookmarksBar && !bottomAddress && (
             <BookmarksBar state={state} />
           )}
+          {!setup &&
+            !panel &&
+            active &&
+            isGooglePasskeyPage(active.url) &&
+            state.platform === 'darwin' && (
+              <div className="google-signin-options">
+                <span>
+                  {t('On the Google page, choose “Try another way” to see your sign-in options.')}
+                </span>
+                <button
+                  className="button"
+                  onClick={() => void run({ type: 'googleSignInOptions' })}
+                >
+                  {t('Try another way')}
+                </button>
+              </div>
+            )}
           {find && active?.url && !panel && <FindBar key={active.id} />}
           <div ref={viewport} className="web-slot">
             {setup ? (

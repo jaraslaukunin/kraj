@@ -375,6 +375,24 @@ export function SettingsPage({
             onChange={(recent) => patch({ recent })}
           />
         </SettingsGroup>
+        {['darwin', 'win32'].includes(state.platform) && !state.private && (
+          <SettingsGroup title="Default browser">
+            <div className="setting-row">
+              <span>
+                {t(
+                  state.defaultBrowser
+                    ? 'Kraj is the default browser'
+                    : 'Kraj is not the default browser',
+                )}
+              </span>
+              {!state.defaultBrowser && (
+                <button className="button" onClick={() => void run({ type: 'makeDefaultBrowser' })}>
+                  {t(state.platform === 'win32' ? 'Open default app settings' : 'Make default')}
+                </button>
+              )}
+            </div>
+          </SettingsGroup>
+        )}
         <SettingsGroup title="Downloads">
           <Toggle
             label="Ask where to save each file"

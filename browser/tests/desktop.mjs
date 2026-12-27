@@ -40,7 +40,8 @@ test(
       if (request.url === '/download') {
         response.setHeader('content-type', 'application/octet-stream')
         response.setHeader('content-disposition', 'attachment; filename="fixture.txt"')
-        response.end('Kraj desktop download fixture')
+        response.write('Kraj desktop ')
+        setTimeout(() => response.end('download fixture'), 1200)
       } else if (request.url === '/draft') {
         response.end('<title>Draft fixture</title><textarea aria-label="Draft"></textarea>')
       } else if (request.url === '/fixture') {
@@ -79,6 +80,7 @@ test(
       await app.evaluate(
         ({ dialog }, { importPath, exportPath }) => {
           dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [importPath] })
+          dialog.showSaveDialogSync = () => exportPath
           dialog.showSaveDialog = async () => ({ canceled: false, filePath: exportPath })
         },
         { importPath, exportPath },
@@ -381,6 +383,14 @@ test(
     )
     await run({ type: 'settings', value: { askDownloads: false } })
     await clickGuest(guestId, '#download')
+    await waitFor(
+      async () => {
+        const [folder] = await readdir(downloads)
+        return folder ? readdir(join(downloads, folder)) : []
+      },
+      (files) => files.some((file) => file.includes('.krdownload')),
+      'temporary download file',
+    )
     const downloaded = await waitFor(
       snapshot,
       (state) => state.downloads.some(({ status }) => status === 'completed'),
@@ -392,6 +402,15 @@ test(
       await readFile(join(downloads, downloadFolder, 'fixture.txt'), 'utf8'),
       'Kraj desktop download fixture',
     )
+    await run({ type: 'settings', value: { askDownloads: true } })
+    await clickGuest(guestId, '#download')
+    await waitFor(
+      snapshot,
+      (state) => state.downloads.filter((entry) => entry.status === 'completed').length === 2,
+      'chosen destination',
+    )
+    assert.equal(await readFile(exportPath, 'utf8'), 'Kraj desktop download fixture')
+    await run({ type: 'settings', value: { askDownloads: false } })
     await clickGuest(guestId, '#popup')
     const popupState = await waitFor(
       snapshot,

@@ -1,0 +1,55 @@
+name: Windows release validation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            arch: x64
+          - runner: windows-11-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        working-directory: browser
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: browser/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm run test:desktop
+      - run: npx --no-install electron-builder --win --${{ matrix.arch }} --publish never -c.win.signExecutable=false
+      - name: Validate installed associations
+        shell: pwsh
+        run: |
+          $installer = Get-Item -LiteralPath 'release/Kraj Setup 0.4.5.exe'
+          $install = Start-Process -FilePath $installer.FullName -ArgumentList '/S' -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Installer exit code $($install.ExitCode)" }
+          $root = 'HKCU:\Software\Clients\StartMenuInternet\Kraj\Capabilities'
+          $urls = Get-ItemProperty "$root\URLAssociations"
+          $files = Get-ItemProperty "$root\FileAssociations"
+          $apps = Get-ItemProperty 'HKCU:\Software\RegisteredApplications'
+          if ($urls.http -ne 'KrajURL' -or $urls.https -ne 'KrajURL' -or
+              $files.'.htm' -ne 'KrajHTML' -or $files.'.html' -ne 'KrajHTML' -or
+              $apps.Kraj -ne 'Software\Clients\StartMenuInternet\Kraj\Capabilities') {
+            throw 'Kraj association registration is incomplete'
+          }
+          $command = (Get-Item 'HKCU:\Software\Classes\KrajURL\shell\open\command').GetValue('')
+          if ($command -notmatch '^"([^"]+)" "%1"$' -or !(Test-Path -LiteralPath $Matches[1])) {
+            throw 'Kraj handler command is invalid'
+          }
+          Copy-Item -LiteralPath $installer.FullName -Destination 'release/Kraj-0.4.5-windows-${{ matrix.arch }}.exe'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kraj-Windows-${{ matrix.arch }}
+          path: browser/release/Kraj-0.4.5-windows-${{ matrix.arch }}.exe
+          if-no-files-found: error

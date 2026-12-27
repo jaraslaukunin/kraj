@@ -26,3 +26,11 @@ export function resolveAddress(
   if (search === 'DuckDuckGo' && dark !== undefined) target += dark ? '&kae=d' : '&kae=-1'
   return webURL(target)?.href
 }
+
+export function isGooglePasskeyPage(input: string): boolean {
+  const url = webURL(input)
+  return (
+    url?.origin === 'https://accounts.google.com' &&
+    /^\/v3\/signin\/challenge\/pk(?:\/|$)/.test(url.pathname)
+  )
+}

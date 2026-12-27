@@ -2,7 +2,7 @@ import './panels.css'
 import { useText } from './text'
 import { useEffect, useState } from 'react'
 import {
-  ArrowDown,
+  Download,
   ArrowUpRight,
   Bookmark,
   Clock3,
@@ -228,7 +228,7 @@ function Downloads({ state }: { state: Snapshot }) {
   if (!state.downloads.length)
     return (
       <div className="empty-state">
-        <ArrowDown size={28} />
+        <Download size={28} />
         <p>{t('No downloads in this window')}</p>
       </div>
     )
@@ -236,7 +236,7 @@ function Downloads({ state }: { state: Snapshot }) {
     <div className="entry-list">
       {state.downloads.map((download) => (
         <div className="entry-row download-row" data-status={download.status} key={download.id}>
-          <ArrowDown size={17} />
+          <Download size={17} />
           <div className="download-main">
             <strong>{download.name}</strong>
             <small>

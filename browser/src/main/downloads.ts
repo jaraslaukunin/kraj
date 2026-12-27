@@ -1,7 +1,15 @@
-import { app, shell, type DownloadItem, type Session, type WebContents } from 'electron'
+import {
+  app,
+  dialog,
+  shell,
+  type BrowserWindow,
+  type DownloadItem,
+  type Session,
+  type WebContents,
+} from 'electron'
 import { randomUUID } from 'node:crypto'
-import { basename, join } from 'node:path'
-import { mkdtempSync } from 'node:fs'
+import { basename, dirname, join } from 'node:path'
+import { existsSync, linkSync, mkdtempSync, renameSync, rmSync, unlinkSync } from 'node:fs'
 import { webURL, type Download } from '../shared/model'
 
 type Task = { state: Download; item?: DownloadItem; contentsId: number; path?: string }
@@ -11,6 +19,7 @@ export class DownloadManager {
 
   constructor(
     private session: Session,
+    private window: BrowserWindow,
     private ask: () => boolean,
     private owns: (contents: WebContents) => boolean,
     private changed: () => void,
@@ -60,20 +69,37 @@ export class DownloadManager {
       .replace(/[\x00-\x1f\x7f]/g, '')
       .slice(0, 180)
     const name = filename && filename !== '.' && filename !== '..' ? filename : 'download'
-    if (!this.ask()) {
-      try {
-        const directory = mkdtempSync(join(app.getPath('downloads'), 'Kraj-'))
-        item.setSavePath(join(directory, name))
-      } catch {
-        item.setSaveDialogOptions({ defaultPath: join(app.getPath('downloads'), name) })
+    const directory = app.getPath('downloads')
+    let staging: string | undefined
+    let finalPath: string
+    let replaceExisting = false
+    try {
+      if (this.ask()) {
+        const chosen = dialog.showSaveDialogSync(this.window, {
+          defaultPath: join(directory, name),
+        })
+        if (!chosen || this.window.isDestroyed()) {
+          event.preventDefault()
+          return
+        }
+        finalPath = chosen
+        replaceExisting = existsSync(chosen)
+      } else {
+        staging = mkdtempSync(join(directory, 'Kraj-'))
+        finalPath = join(staging, name)
       }
-    } else {
-      item.setSaveDialogOptions({ defaultPath: join(app.getPath('downloads'), name) })
+      staging ??= mkdtempSync(join(dirname(finalPath), 'Kraj-'))
+      item.setSavePath(join(staging, basename(finalPath) + '.krdownload'))
+    } catch (error) {
+      if (staging) removeStaging(staging)
+      console.error('Unable to prepare download:', error)
+      event.preventDefault()
+      return
     }
     const task: Task = {
       state: {
         id,
-        name,
+        name: basename(finalPath),
         received: 0,
         total: item.getTotalBytes(),
         status: 'progressing',
@@ -90,6 +116,26 @@ export class DownloadManager {
       task.state.received = item.getReceivedBytes()
       task.state.total = item.getTotalBytes()
       task.state.status = state
+      if (state === 'completed') {
+        try {
+          if (replaceExisting) renameSync(task.path, finalPath)
+          else {
+            linkSync(task.path, finalPath)
+            try {
+              unlinkSync(task.path)
+            } catch (error) {
+              console.error('Unable to remove temporary download:', error)
+            }
+          }
+          task.path = finalPath
+        } catch (error) {
+          console.error('Unable to finalize download:', error)
+          task.state.status = 'interrupted'
+        }
+      }
+      if (task.state.status === 'cancelled' || state === 'interrupted') removeStaging(staging)
+      if (task.state.status === 'completed' && staging !== dirname(finalPath))
+        removeStaging(staging)
       task.state.active = false
       task.state.resumable = false
       task.item = undefined
@@ -109,5 +155,13 @@ export class DownloadManager {
     task.state.status = task.item.isPaused() ? 'paused' : state
     task.state.resumable = task.state.status !== 'progressing' && task.item.canResume()
     this.changed()
+  }
+}
+
+function removeStaging(directory: string) {
+  try {
+    rmSync(directory, { recursive: true, force: true })
+  } catch (error) {
+    console.error('Unable to clean download staging:', error)
   }
 }

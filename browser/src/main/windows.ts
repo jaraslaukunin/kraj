@@ -2,6 +2,7 @@ import { aiEndpoint } from '../shared/ai'
 import {
   app,
   screen,
+  shell,
   BrowserWindow,
   dialog,
   ipcMain,
@@ -11,7 +12,8 @@ import {
   type IpcMainInvokeEvent,
   type Input,
 } from 'electron'
-import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { basename, join } from 'node:path'
 import { setAppIcon, windowIcon } from './app-icon'
 import { configureChrome, developmentURL, safePreferences, trustedURL } from './chrome'
 import { channels } from '../shared/channels'
@@ -22,7 +24,7 @@ import {
   type ThemeImportResult,
 } from '../shared/ipc'
 import { guestCredentialsChannel } from '../shared/guest-credentials'
-import { resolveAddress } from '../shared/navigation'
+import { isGooglePasskeyPage, resolveAddress } from '../shared/navigation'
 import { translate } from '../shared/text'
 import { browserChanges } from '../shared/changes'
 import { webURL, type Snapshot } from '../shared/model'
@@ -75,6 +77,14 @@ export class WindowManager {
   private credentialPrompt = false
   private cards?: CardVault
   private startupMs = 0
+  private defaultBrowser = this.readDefaultBrowser()
+
+  private readDefaultBrowser() {
+    return (
+      app.isPackaged && ['http', 'https'].every((scheme) => app.isDefaultProtocolClient(scheme))
+    )
+  }
+
   private nativeAppearance = ''
   private nativeAppIcon = this.settings.value.appIcon
 
@@ -131,6 +141,10 @@ export class WindowManager {
         devTools: !!developmentURL,
         backgroundThrottling: true,
       },
+    })
+    win.on('focus', () => {
+      this.defaultBrowser = this.readDefaultBrowser()
+      publish()
     })
     const renderer = win.webContents
     const rendererId = renderer.id
@@ -199,6 +213,7 @@ export class WindowManager {
     )
     const downloads = new DownloadManager(
       partition,
+      win,
       () => this.settings.value.askDownloads,
       (contents) => tabs.owns(contents),
       publish,
@@ -274,6 +289,26 @@ export class WindowManager {
     } catch (error) {
       console.error('Unable to write browser data:', error)
     }
+  }
+
+  openExternalURL(url: string) {
+    if (!webURL(url)) return
+    this.open()
+    const context = Array.from(this.windows.values()).find(({ privateWindow }) => !privateWindow)
+    context?.tabs.create(url)
+  }
+
+  openExternalFile(file: string) {
+    this.open()
+    const context = Array.from(this.windows.values()).find(({ privateWindow }) => !privateWindow)
+    context?.tabs.create(
+      pathToFileURL(file).href,
+      false,
+      undefined,
+      undefined,
+      undefined,
+      basename(file),
+    )
   }
 
   async openPDFDialog() {
@@ -437,6 +472,7 @@ export class WindowManager {
       downloads: downloads.entries,
       fullscreen: window.isFullScreen(),
       platform: process.platform,
+      defaultBrowser: this.defaultBrowser,
       closedCount: tabs.closedCount,
       pdfAIConfigured: !privateWindow && this.pdf.configured,
       aiConfigured: !privateWindow && this.ai.isConfigured(this.settings.value.ai.provider),
@@ -478,6 +514,41 @@ export class WindowManager {
     const { tabs, window, privateWindow, downloads } = context
     const t = (text: string) => translate(this.settings.value.chrome.language, text)
     switch (command.type) {
+      case 'makeDefaultBrowser': {
+        if (!app.isPackaged) return
+        if (process.platform === 'win32') {
+          await shell.openExternal('ms-settings:defaultapps?registeredAppUser=Kraj')
+        } else if (process.platform === 'darwin') {
+          for (const scheme of ['http', 'https']) {
+            if (!app.isDefaultProtocolClient(scheme)) app.setAsDefaultProtocolClient(scheme)
+          }
+          this.defaultBrowser = this.readDefaultBrowser()
+          this.refresh()
+        }
+        return
+      }
+      case 'googleSignInOptions': {
+        const contents = tabs.contents
+        if (!contents || !isGooglePasskeyPage(contents.getURL())) return false
+        return contents.executeJavaScriptInIsolatedWorld(151, [
+          {
+            code: String.raw`
+          (() => {
+            if (location.origin !== 'https://accounts.google.com' ||
+                !/^\/v3\/signin\/challenge\/pk(?:\/|$)/.test(location.pathname)) return false
+            const labels = ['Try another way', 'Другой способ', 'Іншы спосаб']
+            for (const button of document.querySelectorAll('button, a, [role=button]')) {
+              if (labels.includes(button.textContent.trim()) && button.getClientRects().length) {
+                button.click()
+                return true
+              }
+            }
+            return false
+          })()
+        `,
+          },
+        ])
+      }
       case 'pdfOpenLocal':
       case 'pdfSaveKey':
       case 'pdfRemoveKey':

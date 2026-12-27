@@ -5,6 +5,14 @@ import { profileTextBe, profileTextRu } from './profile-text'
 const russian = {
   ...pdfText,
   ...profileTextRu,
+  'Default browser': 'Браузер по умолчанию',
+  'Kraj is the default browser': 'Kraj — браузер по умолчанию',
+  'Kraj is not the default browser': 'Для веб-ссылок выбран другой браузер',
+  'Open default app settings': 'Открыть настройки приложений',
+  'Make default': 'Назначить по умолчанию',
+  'Try another way': 'Другой способ',
+  'On the Google page, choose “Try another way” to see your sign-in options.':
+    'Чтобы увидеть варианты входа, выберите «Другой способ» на странице Google.',
   'App icon': 'Значок приложения',
   'Changes the Dock icon while Kraj is running.': 'Меняет значок в Dock, пока Kraj открыт.',
   'Changes the icon of open windows. Pinned shortcuts use the installed icon.':
@@ -608,6 +616,15 @@ const russian = {
 const belarusian: Record<keyof typeof russian, string> = {
   ...pdfTextBe,
   ...profileTextBe,
+  'Default browser': 'Браўзер па змаўчанні',
+  'Kraj is the default browser': 'Kraj — браўзер па змаўчанні',
+  'Kraj is not the default browser': 'Для вэб-спасылак выбраны іншы браўзер',
+  'Open default app settings': 'Адкрыць налады праграм',
+  'Make default': 'Прызначыць па змаўчанні',
+  'Try another way': 'Іншы спосаб',
+  'On the Google page, choose “Try another way” to see your sign-in options.':
+    'Каб убачыць варыянты ўваходу, выберыце «Іншы спосаб» на старонцы Google.',
+
   'App icon': 'Значок праграмы',
   'Changes the Dock icon while Kraj is running.': 'Змяняе значок у Dock, пакуль Kraj адкрыты.',
   'Changes the icon of open windows. Pinned shortcuts use the installed icon.':
