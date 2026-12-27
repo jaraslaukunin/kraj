@@ -548,3 +548,29 @@ a {
     grid-column: 1;
   }
 }
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2.5vw, 32px);
+}
+
+.github-link {
+  display: inline-flex;
+  gap: 5px;
+  text-decoration: none;
+}
+
+.github-link span {
+  transition: transform 180ms ease;
+}
+
+.github-link:hover span {
+  transform: translate(2px, -2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .github-link span {
+    transition: none;
+  }
+}
