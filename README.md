@@ -26,9 +26,9 @@
 
 | платформа           | сборка                                                                                             |
 | ------------------- | -------------------------------------------------------------------------------------------------- |
-| macOS Apple Silicon | [DMG](https://github.com/jaraslaukunin/kraj/releases/download/v0.4.7/Kraj-0.4.7-arm64.dmg)         |
-| Windows x64         | [EXE](https://github.com/jaraslaukunin/kraj/releases/download/v0.4.7/Kraj-0.4.7-windows-x64.exe)   |
-| Windows ARM64       | [EXE](https://github.com/jaraslaukunin/kraj/releases/download/v0.4.7/Kraj-0.4.7-windows-arm64.exe) |
+| macOS Apple Silicon | [DMG](https://github.com/jaraslaukunin/kraj/releases/download/v0.4.8/Kraj-0.4.8-arm64.dmg)         |
+| Windows x64         | [EXE](https://github.com/jaraslaukunin/kraj/releases/download/v0.4.8/Kraj-0.4.8-windows-x64.exe)   |
+| Windows ARM64       | [EXE](https://github.com/jaraslaukunin/kraj/releases/download/v0.4.8/Kraj-0.4.8-windows-arm64.exe) |
 
 на [сайте Kraj](https://kraj.jaraslau.dev/) есть выбор сборки по платформе и инструкции по первому запуску.
 
