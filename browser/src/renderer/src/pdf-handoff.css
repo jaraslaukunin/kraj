@@ -1,15 +1,30 @@
+.pdf-popup-host #root {
+  overflow-y: auto;
+}
+.browser.pdf-popup {
+  height: auto;
+  background: transparent;
+  padding: 5px;
+  overflow: visible;
+}
 .pdf-handoff {
-  flex: 0 0 auto;
-  width: min(calc(100% - 24px), 650px);
-  align-self: flex-end;
-  margin: 8px 12px 10px;
-  padding: 10px 12px;
+  padding: 10px;
   border: 1px solid var(--line);
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--panel) 84%, transparent);
-  backdrop-filter: blur(22px);
+  border-radius: var(--sheet-radius);
+  background: var(--panel);
   color: var(--ink);
-  box-shadow: var(--shadow);
+  box-shadow: 0 2px 5px color-mix(in srgb, var(--ink) 17%, transparent);
+}
+.pdf-popup-error,
+.pdf-handoff-api-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  background: var(--panel);
+}
+.pdf-handoff-api-controls {
+  flex-wrap: wrap;
 }
 .pdf-handoff-line {
   display: flex;
@@ -41,9 +56,8 @@
 .pdf-handoff-copy small {
   color: var(--muted);
   font-size: 0.9em;
-}
-.pdf-handoff-action {
-  flex: 0 0 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .pdf-handoff-form {
@@ -70,7 +84,7 @@
   color: var(--muted);
 }
 .pdf-handoff-summary {
-  max-height: min(230px, 30vh);
+  max-height: 140px;
   overflow: auto;
   margin-top: 7px;
   padding: 7px 5px 3px;

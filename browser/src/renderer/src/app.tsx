@@ -13,6 +13,7 @@ import {
   Bookmark,
   ChevronDown,
   Command,
+  FileText,
   Maximize,
   Minimize,
   PanelLeft,
@@ -28,7 +29,7 @@ import { isGooglePasskeyPage } from '../../shared/navigation'
 import { PageError } from './page-error'
 import { useText } from './text'
 import { feedback, useExit } from './motion'
-import { webURL, type Snapshot } from '../../shared/model'
+import type { Snapshot } from '../../shared/model'
 import type { Shortcut } from '../../shared/bindings'
 import type { Viewport } from '../../shared/ipc'
 import { Omnibox } from './omnibox'
@@ -52,9 +53,7 @@ const Library = lazy(() => import('./library').then((module) => ({ default: modu
 const Palette = lazy(() => import('./palette').then((module) => ({ default: module.Palette })))
 const AIPanel = lazy(() => import('./ai-panel').then((module) => ({ default: module.AIPanel })))
 const Setup = lazy(() => import('./setup').then((module) => ({ default: module.Setup })))
-const PdfHandoff = lazy(() =>
-  import('./pdf-handoff').then((module) => ({ default: module.PdfHandoff })),
-)
+
 const SettingsPage = lazy(() =>
   import('./settings').then((module) => ({ default: module.SettingsPage })),
 )
@@ -112,7 +111,6 @@ function BrowserShell({ state }: { state: Snapshot }) {
   const [section, setSection] = useState<Section>('General')
   const [workspaceOpen, setWorkspaceOpen] = useState(false)
   const [dragWidth, setDragWidth] = useState<number>()
-  const [dismissedPDF, setDismissedPDF] = useState<string>()
   const viewport = useRef<HTMLDivElement>(null)
   const lastViewport = useRef('')
   const settings = state.settings
@@ -281,9 +279,6 @@ function BrowserShell({ state }: { state: Snapshot }) {
     '--ambient-strength': (settings.chrome.ambientIntensity / 100).toFixed(2),
   } as CSSProperties
 
-  const pendingPdf = state.pendingPdf
-  const onPendingPdfSite =
-    pendingPdf && active && webURL(active.url)?.origin === new URL(pendingPdf.destination).origin
   const toolbar = !settings.zen && <Omnibox state={state} tab={active} side={sideAddress} />
   const manage = () => {
     setSection('Layout & Tabs')
@@ -353,6 +348,11 @@ function BrowserShell({ state }: { state: Snapshot }) {
         )}
         {!setup && (
           <div className="window-tools" aria-label={t('Window toolbar')}>
+            {!state.private && !panel && (active?.pdf || state.pendingPdf) && (
+              <IconButton label="PDF actions" onClick={() => void run({ type: 'showPdfPopup' })}>
+                <FileText size={16} />
+              </IconButton>
+            )}
             {settings.chrome.toolbar.map((item) => (
               <WindowTool key={item} item={item} state={state} sidebar={sidebar} right={right} />
             ))}
@@ -441,32 +441,6 @@ function BrowserShell({ state }: { state: Snapshot }) {
                 </button>
               </div>
             )}
-          {!setup && !panel && pendingPdf && (
-            <div className="browser-context-notice">
-              <span>
-                {pendingPdf.name} · {pendingPdf.label} ·{' '}
-                {t(pendingPdf.attached ? 'Attached to web chat' : 'PDF saved for web chat')}
-              </span>
-              <div className="settings-actions">
-                {!pendingPdf.attached && (
-                  <button
-                    className="button"
-                    onClick={() =>
-                      void run({ type: onPendingPdfSite ? 'pdfWebAttach' : 'pdfWebResume' })
-                    }
-                  >
-                    {t(onPendingPdfSite ? 'Attach PDF' : 'Open web chat')}
-                  </button>
-                )}
-                <button className="button" onClick={() => void run({ type: 'pdfWebSaveCopy' })}>
-                  {t('Save PDF for manual upload')}
-                </button>
-                <button className="button" onClick={() => void run({ type: 'pdfWebDiscard' })}>
-                  {t('Remove saved copy')}
-                </button>
-              </div>
-            </div>
-          )}
           {find && active?.url && !panel && <FindBar key={active.id} />}
           <div ref={viewport} className="web-slot">
             {setup ? (
@@ -499,21 +473,6 @@ function BrowserShell({ state }: { state: Snapshot }) {
           {!setup && !sideAddress && bottomAddress && (
             <div className="bottom-toolbar">{toolbar}</div>
           )}
-          {!setup &&
-            !panel &&
-            !palette &&
-            !state.private &&
-            active?.pdf &&
-            dismissedPDF !== active.pdf.id && (
-              <Suspense fallback={null}>
-                <PdfHandoff
-                  key={active.pdf.id}
-                  document={active.pdf}
-                  configured={!!state.pdfAIConfigured}
-                  dismiss={() => setDismissedPDF(active.pdf?.id)}
-                />
-              </Suspense>
-            )}
         </div>
       </div>
       {workspacePresence.visible && (

@@ -35,3 +35,14 @@ export function recentPdfProvider(history: readonly { url: string }[]): PdfWebPr
   }
   return 'chatgpt'
 }
+
+export type PdfPopupState = {
+  language: import('./appearance').Language
+  dark: boolean
+  accent: string
+  document?: import('./model').PdfDocument
+  provider: PdfWebProvider
+  configured: boolean
+  pending?: PendingPdf
+  onDestination: boolean
+}

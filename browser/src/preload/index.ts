@@ -16,6 +16,8 @@ const browser: BrowserAPI = {
   run: (command) => ipcRenderer.invoke(channels.command, command),
   onSnapshot: (listener) => subscribe(channels.state, listener),
   onShortcut: (listener) => subscribe(channels.shortcut, listener),
+  pdfPopup: () => ipcRenderer.invoke(channels.pdfPopup),
+  onPdfPopup: (listener) => subscribe(channels.pdfPopupState, listener),
   onFind: (listener) => subscribe(channels.find, listener),
 }
 contextBridge.exposeInMainWorld('browser', browser)

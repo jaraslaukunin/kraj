@@ -39,6 +39,8 @@ import { TabManager } from './tabs'
 import { ThemeManager } from './theme'
 import { PdfAI } from './pdf-ai'
 import { PdfWebDraft } from './pdf-web'
+import { PdfPopup } from './pdf-popup'
+import { recentPdfProvider } from '../shared/pdf-web'
 import { AICoordinator, extractPageContext } from './ai'
 import { NetworkManager, openWireGuard } from './network'
 import type { Vault } from './vault'
@@ -50,6 +52,8 @@ const emptyEntries: [] = []
 const privateWorkspaces = [WorkspaceManager.privateWorkspace]
 
 type BrowserContext = {
+  pdfPopup?: PdfPopup
+  dismissedPdfPopup?: string
   openedForSetup: boolean
   previous?: Snapshot
   revision: number
@@ -103,12 +107,34 @@ export class WindowManager {
       context.previous = state
       return { revision: context.revision, state }
     })
+    ipcMain.handle(channels.pdfPopup, (event) => {
+      const popup = this.popupContext(event)?.pdfPopup
+      if (!popup) throw new Error('Untrusted PDF popup sender.')
+      return popup.snapshot()
+    })
     ipcMain.handle(channels.command, async (event, input: unknown) => {
-      const context = this.validate(event)
+      const popupContext = this.popupContext(event)
+      const context = popupContext ?? this.validate(event)
       const parsed = commandSchema.safeParse(input)
       if (!parsed.success)
         throw new Error(translate(this.settings.value.chrome.language, 'Invalid browser command.'))
-      return this.command(context, parsed.data)
+      const command = parsed.data
+      if (
+        popupContext &&
+        ![
+          'dismissPdfPopup',
+          'resizePdfPopup',
+          'pdfWebOpen',
+          'pdfWebResume',
+          'pdfWebAttach',
+          'pdfWebSaveCopy',
+          'pdfWebDiscard',
+          'pdfSaveKey',
+          'pdfSend',
+        ].includes(command.type)
+      )
+        throw new Error('Invalid PDF popup command.')
+      return this.command(context, command)
     })
     ipcMain.handle(guestCredentialsChannel, (event, input: unknown) =>
       this.websiteCredentials(event, input),
@@ -165,6 +191,7 @@ export class WindowManager {
         )
           return
         this.maybeAttachWebPDF(context)
+        this.updatePdfPopup(context)
         const next = this.snapshot(context)
         const patch = browserChanges(context.previous, next)
         context.previous = next
@@ -275,6 +302,7 @@ export class WindowManager {
     })
     win.once('closed', () => {
       if (publishTimer) clearTimeout(publishTimer)
+      context.pdfPopup?.dispose()
       this.windows.delete(rendererId)
       memory.dispose()
       downloads.dispose()
@@ -357,6 +385,39 @@ export class WindowManager {
       this.pdf.release(pdf)
       throw error
     }
+  }
+
+  private popupContext(event: IpcMainInvokeEvent) {
+    return [...this.windows.values()].find((context) => context.pdfPopup?.owns(event))
+  }
+
+  private updatePdfPopup(context: BrowserContext) {
+    const { tabs, privateWindow } = context
+    const document = tabs.activePDFLabel
+    const pending = this.pdfWeb.status
+    const key = pending?.destination ?? document?.id
+    if (privateWindow || !tabs.guestVisible || !key || key === context.dismissedPdfPopup) {
+      context.pdfPopup?.dispose()
+      context.pdfPopup = undefined
+      return
+    }
+    const { chrome, theme } = this.settings.value
+    context.pdfPopup ??= new PdfPopup(context.window)
+    context.pdfPopup.update(
+      {
+        language: chrome.language,
+        dark: theme.mode === 'dark' || (theme.mode === 'system' && nativeTheme.shouldUseDarkColors),
+        accent: theme.accent,
+        document,
+        provider: recentPdfProvider(this.history.entries),
+        configured: this.pdf.configured,
+        pending,
+        onDestination:
+          !!pending &&
+          webURL(tabs.active?.tab.url ?? '')?.origin === new URL(pending.destination).origin,
+      },
+      tabs.guestBounds(),
+    )
   }
 
   private validate(event: IpcMainInvokeEvent) {
@@ -634,6 +695,7 @@ export class WindowManager {
             )
             if (picked) {
               await this.pdfWeb.prepare(picked, command)
+              context.dismissedPdfPopup = undefined
               this.openWebPDF(tabs)
             }
             break
@@ -738,8 +800,20 @@ export class WindowManager {
         }
         return this.ai.ask(ai, command.prompt, page, language)
       }
+      case 'resizePdfPopup':
+        context.pdfPopup?.resize(command.height)
+        return
+      case 'showPdfPopup':
+        context.dismissedPdfPopup = undefined
+        this.updatePdfPopup(context)
+        return
+      case 'dismissPdfPopup':
+        context.dismissedPdfPopup = this.pdfWeb.status?.destination ?? tabs.activePDFLabel?.id
+        this.updatePdfPopup(context)
+        return
       case 'viewport':
         tabs.viewport(command.value)
+        this.updatePdfPopup(context)
         break
       case 'new':
         tabs.create(command.url)

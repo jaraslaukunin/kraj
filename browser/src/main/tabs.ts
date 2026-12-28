@@ -106,20 +106,32 @@ export class TabManager {
   get sleepingCount() {
     return this.list.filter(({ view, tab }) => !view && tab.url).length
   }
+  get activePDFLabel() {
+    const item = this.active
+    return item ? this.pdfLabel(item) : undefined
+  }
+
+  private pdfLabel({ ready, error, pdf, tab }: Runtime) {
+    return ready && !error && pdf && pdfPageURL(tab.url) === pdf.source.url ? pdf.label : undefined
+  }
+
   get states(): TabState[] {
-    return this.list.map(({ tab, view, loading, ready, favicon, error, errorCode, pdf }) => ({
-      ...tab,
-      loading,
-      ready,
-      favicon,
-      error,
-      errorCode: error ? errorCode : undefined,
-      pdf: ready && !error && pdf && pdfPageURL(tab.url) === pdf.source.url ? pdf.label : undefined,
-      audible: view?.webContents.isCurrentlyAudible() ?? false,
-      sleeping: !view && !!tab.url,
-      canBack: view?.webContents.navigationHistory.canGoBack() ?? false,
-      canForward: view?.webContents.navigationHistory.canGoForward() ?? false,
-    }))
+    return this.list.map((item) => {
+      const { tab, view, loading, ready, favicon, error, errorCode } = item
+      return {
+        ...tab,
+        loading,
+        ready,
+        favicon,
+        error,
+        errorCode: error ? errorCode : undefined,
+        pdf: this.pdfLabel(item),
+        audible: view?.webContents.isCurrentlyAudible() ?? false,
+        sleeping: !view && !!tab.url,
+        canBack: view?.webContents.navigationHistory.canGoBack() ?? false,
+        canForward: view?.webContents.navigationHistory.canGoForward() ?? false,
+      }
+    })
   }
   get session(): BrowserSession {
     const persisted = this.list.filter(({ tab }) => !tab.url || !!webURL(tab.url))
@@ -538,7 +550,11 @@ export class TabManager {
     }
   }
 
-  private guestBounds() {
+  get guestVisible() {
+    return !!this.attached && this.region.visible
+  }
+
+  guestBounds() {
     const { x, y, width, height } = this.region
     const [windowWidth, windowHeight] = this.options.window.getContentSize()
     return {

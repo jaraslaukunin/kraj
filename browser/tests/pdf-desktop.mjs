@@ -25,7 +25,7 @@ function samplePDF() {
   return text + 'trailer\n<</Size 4 /Root 1 0 R>>\nstartxref\n' + xref + '\n%%EOF\n'
 }
 
-test('PDF viewer and explicit OpenAI handoff', { timeout: 35000 }, async (t) => {
+test('PDF viewer and explicit OpenAI handoff', { timeout: 55000 }, async (t) => {
   const pdf = samplePDF()
   const profile = await mkdtemp(join(tmpdir(), 'kraj-pdf-desktop-'))
   const local = join(profile, 'Homework.pdf')
@@ -82,22 +82,69 @@ test('PDF viewer and explicit OpenAI handoff', { timeout: 35000 }, async (t) => 
   const page = await desktop.firstWindow()
   await page.locator('.browser').waitFor()
   const run = (input) => page.evaluate((command) => window.browser.run(command), input)
+  const popupPage = async (name) => {
+    const isPopup = (candidate) => candidate.url().includes('pdf-popup=1')
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const popup = desktop.context().pages().find(isPopup)
+      if (
+        popup &&
+        (!name ||
+          (await popup
+            .getByText(name, { exact: true })
+            .isVisible()
+            .catch(() => false)))
+      ) {
+        return popup
+      }
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    }
+    throw new Error('PDF popup did not open')
+  }
+  const viewBounds = () =>
+    desktop.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()[0]
+        .contentView.children.filter((view) => view.webContents?.getURL())
+        .map((view) => ({ url: view.webContents.getURL(), bounds: view.getBounds() })),
+    )
 
   await run({ type: 'settings', value: { setupComplete: true } })
   await run({ type: 'navigate', value: origin + '/not-a-document.pdf' })
   const slot = page.locator('.site-background')
   await slot.waitFor()
-  assert.equal(await page.locator('.pdf-handoff').count(), 0)
+  assert.equal(
+    desktop
+      .context()
+      .pages()
+      .some((candidate) => candidate.url().includes('pdf-popup=1')),
+    false,
+  )
   await run({ type: 'navigate', value: origin + '/document' })
-  await page.getByRole('button', { name: 'Open web chat and attach PDF', exact: true }).waitFor()
-  assert.equal(await page.getByRole('button', { name: 'Connect OpenAI', exact: true }).count(), 0)
-  await page.getByRole('button', { name: 'Via OpenAI API', exact: true }).click()
-  await page.getByRole('button', { name: 'Connect OpenAI', exact: true }).waitFor()
+  let popup = await popupPage()
+  await popup.getByRole('button', { name: 'Web chat', exact: true }).waitFor()
+  const bounds = await viewBounds()
+  const guest = bounds.find((entry) => entry.url === origin + '/document').bounds
+  const overlay = bounds.find((entry) => entry.url.includes('pdf-popup=1')).bounds
+  assert.ok(overlay.width < guest.width && overlay.height < 100)
+  assert.ok(overlay.x > guest.x && overlay.y > guest.y)
+  assert.ok(overlay.x + overlay.width < guest.x + guest.width)
+  assert.ok(overlay.y + overlay.height < guest.y + guest.height)
+  await popup.getByRole('button', { name: 'Dismiss PDF actions' }).click()
+  await page.getByRole('button', { name: 'PDF actions', exact: true }).click()
+  popup = await popupPage()
+  await popup.getByRole('button', { name: 'Web chat', exact: true }).click()
+  await popup.getByRole('button', { name: 'Open web chat and attach PDF', exact: true }).waitFor()
+  assert.deepEqual(
+    (await viewBounds()).find((entry) => entry.url === origin + '/document').bounds,
+    guest,
+  )
+  assert.equal(await popup.getByRole('button', { name: 'Connect OpenAI', exact: true }).count(), 0)
+  await popup.getByRole('button', { name: 'Via OpenAI API', exact: true }).click()
+  await popup.getByRole('button', { name: 'Connect OpenAI', exact: true }).waitFor()
   assert.deepEqual(await requests(), [])
 
   await run({ type: 'pdfSaveKey', value: fixtureKey })
-  const send = page.getByRole('button', { name: 'Send to OpenAI', exact: true })
-  await send.waitFor()
+  const send = () => popup.getByRole('button', { name: 'Send to OpenAI', exact: true })
+  await send().waitFor()
   assert.deepEqual(await requests(), [])
   const encrypted = await readFile(join(profile, 'openai-pdf-credential.enc'), 'utf8')
   assert.equal(encrypted.includes(fixtureKey), false)
@@ -108,12 +155,12 @@ test('PDF viewer and explicit OpenAI handoff', { timeout: 35000 }, async (t) => 
   )
 
   // Loopback documents never get forwarded from an opened web tab. The user can choose a local copy.
-  await send.click()
-  await page.getByRole('button', { name: 'Choose saved PDF…', exact: true }).waitFor()
+  await send().click()
+  await popup.getByRole('button', { name: 'Choose saved PDF…', exact: true }).waitFor()
   assert.deepEqual(await requests(), [])
 
   await run({ type: 'pdfOpenLocal' })
-  await page.locator('.pdf-handoff').getByText('Homework.pdf', { exact: true }).waitFor()
+  popup = await popupPage('Homework.pdf')
   assert.deepEqual(await requests(), [])
   const active = await page.evaluate(async () => {
     const state = await window.browser.snapshot()
@@ -123,8 +170,10 @@ test('PDF viewer and explicit OpenAI handoff', { timeout: 35000 }, async (t) => 
   assert.equal(active.url.startsWith('kraj-pdf:'), true)
   assert.equal(active.url.includes(profile), false)
 
-  await send.click()
-  await page.getByText('Homework summary.', { exact: true }).waitFor()
+  await popup.getByRole('button', { name: 'Web chat', exact: true }).click()
+  await popup.getByRole('button', { name: 'Via OpenAI API', exact: true }).click()
+  await send().click()
+  await popup.getByText('Homework summary.', { exact: true }).waitFor()
   const [submitted] = await requests()
   assert.equal((await requests()).length, 1)
   assert.equal(submitted.bearer, 'Bearer ' + fixtureKey)
@@ -180,7 +229,7 @@ test('PDF viewer and explicit OpenAI handoff', { timeout: 35000 }, async (t) => 
   await desktop.evaluate(({ app }, file) => {
     app.emit('second-instance', {}, ['Kraj', file])
   }, local)
-  await page.locator('.pdf-handoff').getByText('Homework.pdf', { exact: true }).waitFor()
+  popup = await popupPage('Homework.pdf')
 
   const newWindow = desktop.waitForEvent('window')
   await run({ type: 'private' })
@@ -260,7 +309,9 @@ test('PDF viewer and explicit OpenAI handoff', { timeout: 35000 }, async (t) => 
   await desktop.evaluate(({ app }, file) => {
     app.emit('second-instance', {}, ['Kraj', file])
   }, local)
-  const panel = page.locator('.pdf-handoff')
+  popup = await popupPage('Homework.pdf')
+  await popup.getByRole('button', { name: 'Web chat', exact: true }).click()
+  const panel = popup.locator('.pdf-handoff')
   await panel.getByText('Homework.pdf', { exact: true }).waitFor()
   await panel.getByRole('combobox', { name: 'Web chat' }).selectOption('custom')
   const address = panel.getByRole('textbox', { name: 'HTTPS address of the web chat' })

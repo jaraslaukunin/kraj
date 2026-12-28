@@ -9,6 +9,7 @@ import {
   type VaultImportResult,
 } from './vault'
 import { maxLoginUsername, maxLoginPassword } from './vault-limits'
+import type { PdfPopupState } from './pdf-web'
 import { pdfWebTargetFields, validPdfWebTarget } from './pdf-web-schema'
 import { cardValues, type CardSummary } from './cards'
 
@@ -96,6 +97,8 @@ const simple = z.strictObject({
     'pdfWebAttach',
     'pdfWebDiscard',
     'pdfWebSaveCopy',
+    'dismissPdfPopup',
+    'showPdfPopup',
   ]),
 })
 export const commandSchema = z.union([
@@ -161,6 +164,7 @@ export const commandSchema = z.union([
     type: z.literal('saveWorkspace'),
     value: workspaceSchema.partial({ id: true }),
   }),
+  z.strictObject({ type: z.literal('resizePdfPopup'), height: z.number().int().min(1).max(600) }),
   z.strictObject({ type: z.literal('viewport'), value: viewportSchema }),
   z.strictObject({
     type: z.literal('addBookmark'),
@@ -211,5 +215,7 @@ export interface BrowserAPI {
   run<C extends Command>(command: C): Promise<Result<C>>
   onSnapshot(listener: (patch: Partial<Snapshot>, revision: number) => void): () => void
   onShortcut(listener: (shortcut: Shortcut, argument?: number) => void): () => void
+  pdfPopup(): Promise<PdfPopupState>
+  onPdfPopup(listener: (state: PdfPopupState) => void): () => void
   onFind(listener: (result: { active: number; total: number }) => void): () => void
 }
