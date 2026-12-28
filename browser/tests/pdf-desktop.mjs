@@ -190,11 +190,12 @@ test('PDF viewer and explicit OpenAI handoff', { timeout: 35000 }, async (t) => 
   await privatePage.close()
 
   await desktop.evaluate(({ session }) => {
+    globalThis.signedIntoPdfFixture = false
     session.fromPartition('persist:kraj-web').protocol.handle('https', (request) => {
       const url = new URL(request.url)
       if (url.origin !== 'https://chatgpt.com') return new Response(null, { status: 404 })
       return new Response(
-        url.pathname === '/chat'
+        globalThis.signedIntoPdfFixture
           ? '<title>Composer</title><input type="file" accept=".pdf" onchange="document.title = this.files[0].name">'
           : '<title>Sign in</title>',
         { headers: { 'Content-Type': 'text/html' } },
@@ -212,7 +213,21 @@ test('PDF viewer and explicit OpenAI handoff', { timeout: 35000 }, async (t) => 
   )
   const saved = await readFile(join(profile, 'pending-web-pdf.enc'), 'utf8')
   assert.ok(!saved.includes(Buffer.from(pdf).toString('base64')))
-  await run({ type: 'navigate', value: 'https://chatgpt.com/chat' })
+  await page.waitForFunction(() =>
+    window.browser
+      .snapshot()
+      .then((state) =>
+        state.tabs.some(
+          (tab) => tab.id === state.activeId && tab.title === 'Sign in' && !tab.loading,
+        ),
+      ),
+  )
+  // The signed-out page has already used its attachment attempts.
+  await new Promise((resolve) => setTimeout(resolve, 3400))
+  await desktop.evaluate(() => {
+    globalThis.signedIntoPdfFixture = true
+  })
+  await run({ type: 'reload' })
   await page.waitForFunction(() =>
     window.browser
       .snapshot()
@@ -220,7 +235,7 @@ test('PDF viewer and explicit OpenAI handoff', { timeout: 35000 }, async (t) => 
         (state) =>
           state.pendingPdf?.attached &&
           state.tabs.some(
-            (tab) => tab.title === 'Homework.pdf' && tab.url === 'https://chatgpt.com/chat',
+            (tab) => tab.title === 'Homework.pdf' && tab.url === 'https://chatgpt.com/',
           ),
       ),
   )

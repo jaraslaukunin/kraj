@@ -477,13 +477,15 @@ export class WindowManager {
     const { tabs, privateWindow } = context
     const draft = this.pdfWeb.status
     const contents = tabs.contents
+    const tab = tabs.active
     if (
       privateWindow ||
       !draft ||
       draft.attached ||
       !contents ||
       contents.isDestroyed() ||
-      tabs.active?.tab.id !== this.pdfWebTab ||
+      !tab ||
+      tab.tab.id !== this.pdfWebTab ||
       contents.isLoadingMainFrame()
     )
       return
@@ -492,15 +494,18 @@ export class WindowManager {
       this.pdfWebPage = undefined
       return
     }
-    if (this.pdfWebPage === url.href) return
-    this.pdfWebPage = url.href
+    const generation = tab.pageGeneration
+    const page = JSON.stringify([tab.tab.id, generation, url.href])
+    if (this.pdfWebPage === page) return
+    this.pdfWebPage = page
     let attempts = 0
     const attempt = async () => {
       if (
         context.window.isDestroyed() ||
         contents.isDestroyed() ||
         tabs.contents !== contents ||
-        this.pdfWebPage !== url.href ||
+        this.pdfWebPage !== page ||
+        tab.pageGeneration !== generation ||
         this.pdfWebTab !== tabs.active?.tab.id ||
         contents.mainFrame.url !== url.href ||
         !this.pdfWeb.status
