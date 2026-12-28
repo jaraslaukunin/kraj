@@ -52,14 +52,22 @@
   gap: 6px;
   margin-top: 7px;
 }
-.pdf-handoff-form input {
+.pdf-handoff-form input,
+.pdf-handoff-form select {
   flex: 1 1 190px;
   min-width: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--field);
   color: var(--ink);
-  padding: 5px 8px;
+  padding: 6px 10px;
+}
+.pdf-handoff-form select {
+  flex: 0 1 auto;
+}
+.pdf-handoff-api {
+  margin-top: 6px;
+  color: var(--muted);
 }
 .pdf-handoff-summary {
   max-height: min(230px, 30vh);

@@ -9,6 +9,7 @@ import {
   type VaultImportResult,
 } from './vault'
 import { maxLoginUsername, maxLoginPassword } from './vault-limits'
+import { pdfWebTargetFields, validPdfWebTarget } from './pdf-web-schema'
 import { cardValues, type CardSummary } from './cards'
 
 const httpsOrigin = z
@@ -94,6 +95,7 @@ const simple = z.strictObject({
     'pdfWebResume',
     'pdfWebAttach',
     'pdfWebDiscard',
+    'pdfWebSaveCopy',
   ]),
 })
 export const commandSchema = z.union([
@@ -110,11 +112,13 @@ export const commandSchema = z.union([
   z.strictObject({ type: z.literal('importProfile'), restoreLayout: z.boolean() }),
   z.strictObject({ type: z.literal('pdfSaveKey'), value: z.string().trim().min(1).max(600) }),
   z.strictObject({ type: z.literal('pdfSend'), id, chooseCopy: z.boolean() }),
-  z.strictObject({
-    type: z.literal('pdfWebOpen'),
-    id,
-    provider: z.enum(['chatgpt', 'gemini', 'claude']),
-  }),
+  z
+    .strictObject({
+      type: z.literal('pdfWebOpen'),
+      id,
+      ...pdfWebTargetFields,
+    })
+    .refine(validPdfWebTarget),
   z.strictObject({ type: z.literal('aiSaveKey'), value: z.string().trim().min(1).max(600) }),
   z.strictObject({
     type: z.literal('aiAsk'),

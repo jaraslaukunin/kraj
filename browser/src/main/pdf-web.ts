@@ -1,15 +1,19 @@
 import { safeStorage, type WebContents } from 'electron'
 import { readFile, unlink } from 'node:fs/promises'
+import { basename } from 'node:path'
 import { z } from 'zod'
 import { atomicWriteFile } from './storage'
 import { maxPdfBytes } from './pdf-ai'
-import { pdfWebProviders, type PdfWebProvider, type PendingPdf } from '../shared/pdf-web'
+import { pdfChatURL, pdfWebProviders, type PdfWebTarget, type PendingPdf } from '../shared/pdf-web'
+import { pdfWebTargetFields, validPdfWebTarget } from '../shared/pdf-web-schema'
 
-const storedDraft = z.strictObject({
-  name: z.string().min(1).max(255),
-  provider: z.enum(['chatgpt', 'gemini', 'claude']),
-  data: z.base64().max(Math.ceil(maxPdfBytes / 3) * 4),
-})
+const storedDraft = z
+  .strictObject({
+    name: z.string().min(1).max(255),
+    ...pdfWebTargetFields,
+    data: z.base64().max(Math.ceil(maxPdfBytes / 3) * 4),
+  })
+  .refine(validPdfWebTarget)
 
 export class PdfWebDraft {
   private draft?: z.infer<typeof storedDraft>
@@ -23,8 +27,18 @@ export class PdfWebDraft {
 
   get status(): PendingPdf | undefined {
     if (this.draft) {
-      const { name, provider } = this.draft
-      return { name, provider, attached: this.attached }
+      const { name, provider, url } = this.draft
+      const custom = url && pdfChatURL(url)
+      const option = provider === 'custom' ? undefined : pdfWebProviders[provider]
+      const destination = custom ? custom.href : option?.origin
+      if (destination) {
+        return {
+          name,
+          destination,
+          label: (custom ? custom.host : option?.name) ?? destination,
+          attached: this.attached,
+        }
+      }
     }
   }
 
@@ -43,7 +57,7 @@ export class PdfWebDraft {
     }
   }
 
-  async prepare(file: { name: string; bytes: Buffer }, provider: PdfWebProvider) {
+  async prepare(file: { name: string; bytes: Buffer }, target: PdfWebTarget) {
     await this.restore
     if (this.draft || this.writing)
       throw new Error('Discard the pending PDF before choosing another.')
@@ -56,7 +70,8 @@ export class PdfWebDraft {
         throw new Error('System encryption is unavailable for the pending PDF.')
       const draft = storedDraft.parse({
         name: file.name,
-        provider,
+        provider: target.provider,
+        url: target.url,
         data: file.bytes.toString('base64'),
       })
       const encrypted = await safeStorage.encryptStringAsync(JSON.stringify(draft))
@@ -83,11 +98,22 @@ export class PdfWebDraft {
     }
   }
 
+  async saveCopy(choosePath: (name: string) => Promise<string | undefined>) {
+    const draft = this.draft
+    if (!draft) return
+    const file = await choosePath(basename(draft.name.replaceAll('\\', '/')) || 'Document.pdf')
+    if (file && this.draft === draft) {
+      atomicWriteFile(file, Buffer.from(draft.data, 'base64'))
+    }
+  }
+
   async attach(contents: WebContents) {
     const draft = this.draft
     if (!draft || this.attached || this.writing || contents.isDestroyed()) return false
-    const origin = pdfWebProviders[draft.provider].origin
-    if (new URL(contents.mainFrame.url).origin !== origin) return false
+    const destination = this.status?.destination
+    if (!destination) return false
+    const origin = new URL(destination).origin
+    if (pdfChatURL(contents.mainFrame.url)?.origin !== origin) return false
     this.writing = true
     try {
       const name = JSON.stringify(draft.name)

@@ -24,7 +24,6 @@ import {
   X,
 } from 'lucide-react'
 import type { ToolbarItem } from '../../shared/appearance'
-import { pdfWebProviders } from '../../shared/pdf-web'
 import { isGooglePasskeyPage } from '../../shared/navigation'
 import { PageError } from './page-error'
 import { useText } from './text'
@@ -284,9 +283,7 @@ function BrowserShell({ state }: { state: Snapshot }) {
 
   const pendingPdf = state.pendingPdf
   const onPendingPdfSite =
-    pendingPdf &&
-    active &&
-    webURL(active.url)?.origin === pdfWebProviders[pendingPdf.provider].origin
+    pendingPdf && active && webURL(active.url)?.origin === new URL(pendingPdf.destination).origin
   const toolbar = !settings.zen && <Omnibox state={state} tab={active} side={sideAddress} />
   const manage = () => {
     setSection('Layout & Tabs')
@@ -447,7 +444,7 @@ function BrowserShell({ state }: { state: Snapshot }) {
           {!setup && !panel && pendingPdf && (
             <div className="browser-context-notice">
               <span>
-                {pendingPdf.name} · {pdfWebProviders[pendingPdf.provider].name} ·{' '}
+                {pendingPdf.name} · {pendingPdf.label} ·{' '}
                 {t(pendingPdf.attached ? 'Attached to web chat' : 'PDF saved for web chat')}
               </span>
               <div className="settings-actions">
@@ -461,6 +458,9 @@ function BrowserShell({ state }: { state: Snapshot }) {
                     {t(onPendingPdfSite ? 'Attach PDF' : 'Open web chat')}
                   </button>
                 )}
+                <button className="button" onClick={() => void run({ type: 'pdfWebSaveCopy' })}>
+                  {t('Save PDF for manual upload')}
+                </button>
                 <button className="button" onClick={() => void run({ type: 'pdfWebDiscard' })}>
                   {t('Remove saved copy')}
                 </button>

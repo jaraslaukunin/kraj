@@ -1,7 +1,12 @@
 import './pdf-handoff.css'
 import { useState } from 'react'
-import { ArrowUpRight, FileText, KeyRound, X } from 'lucide-react'
-import { pdfWebProviders, recentPdfProvider, type PdfWebProvider } from '../../shared/pdf-web'
+import { ArrowUpRight, FileText, X } from 'lucide-react'
+import {
+  pdfChatURL,
+  pdfWebProviders,
+  recentPdfProvider,
+  type PdfWebTarget,
+} from '../../shared/pdf-web'
 import type { PdfDocument } from '../../shared/model'
 import { useText } from './text'
 import { run, useBrowser } from './store'
@@ -19,7 +24,11 @@ export function PdfHandoff({
   const t = useText()
   const history = useBrowser((ui) => ui.state?.history)
   const pending = useBrowser((ui) => ui.state?.pendingPdf)
-  const [provider, setProvider] = useState<PdfWebProvider>(() => recentPdfProvider(history ?? []))
+  const [provider, setProvider] = useState<PdfWebTarget['provider']>(() =>
+    recentPdfProvider(history ?? []),
+  )
+  const [customURL, setCustomURL] = useState('')
+  const [showApi, setShowApi] = useState(false)
   const [key, setKey] = useState('')
   const [connecting, setConnecting] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -47,22 +56,23 @@ export function PdfHandoff({
         <div className="pdf-handoff-copy">
           <strong title={document.name}>{document.name}</strong>
           <small id="pdf-handoff-note" role="status">
-            {busy
-              ? t('Reading with OpenAI…')
-              : chooseCopy && !summary
-                ? t('An opened PDF could not be read. Choose your saved copy.')
-                : disclosure}
+            {showApi
+              ? busy
+                ? t('Reading with OpenAI…')
+                : chooseCopy && !summary
+                  ? t('An opened PDF could not be read. Choose your saved copy.')
+                  : disclosure
+              : t('Open a web chat with this PDF.')}
           </small>
         </div>
-        {!summary && !connecting && (
+        {showApi && !summary && !connecting && (
           <button
-            className="button primary pdf-handoff-action"
+            className="button pdf-handoff-action"
             type="button"
             aria-describedby="pdf-handoff-note"
             disabled={busy}
             onClick={() => (configured ? void send() : setConnecting(true))}
           >
-            {configured ? <ArrowUpRight size={15} /> : <KeyRound size={15} />}
             {configured ? action : t('Connect OpenAI')}
           </button>
         )}
@@ -71,34 +81,65 @@ export function PdfHandoff({
         </IconButton>
       </div>
       {!pending && (
-        <div className="pdf-handoff-form">
+        <form
+          className="pdf-handoff-form"
+          onSubmit={async (event) => {
+            event.preventDefault()
+            const url = provider === 'custom' ? pdfChatURL(customURL.trim())?.href : undefined
+            if (busy || (provider === 'custom' && !url)) return
+            setBusy(true)
+            try {
+              await run({ type: 'pdfWebOpen', id: document.id, provider, ...(url ? { url } : {}) })
+            } finally {
+              setBusy(false)
+            }
+          }}
+        >
           <select
             aria-label={t('Web chat')}
             value={provider}
-            onChange={(event) => setProvider(event.target.value as PdfWebProvider)}
+            onChange={(event) => setProvider(event.target.value as PdfWebTarget['provider'])}
           >
             {Object.entries(pdfWebProviders).map(([id, option]) => (
               <option value={id} key={id}>
                 {option.name}
               </option>
             ))}
+            <option value="custom">{t('Other web chat')}</option>
           </select>
+          {provider === 'custom' && (
+            <input
+              aria-label={t('HTTPS address of the web chat')}
+              type="url"
+              required
+              maxLength={2048}
+              placeholder="https://"
+              value={customURL}
+              onChange={(event) => setCustomURL(event.currentTarget.value)}
+            />
+          )}
           <button
-            className="button"
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true)
-              try {
-                await run({ type: 'pdfWebOpen', id: document.id, provider })
-              } finally {
-                setBusy(false)
-              }
-            }}
+            className="button primary"
+            disabled={busy || (provider === 'custom' && !pdfChatURL(customURL.trim()))}
           >
+            <ArrowUpRight size={15} />
             {t('Open web chat and attach PDF')}
           </button>
-        </div>
+        </form>
       )}
+      <button
+        className="button pdf-handoff-api"
+        type="button"
+        aria-expanded={showApi}
+        disabled={busy}
+        onClick={() => {
+          setShowApi(!showApi)
+          setConnecting(false)
+          setKey('')
+        }}
+      >
+        {t('Via OpenAI API')}
+      </button>
       {connecting && !configured && (
         <form
           className="pdf-handoff-form"
@@ -147,7 +188,7 @@ export function PdfHandoff({
           </button>
         </form>
       )}
-      {summary && (
+      {showApi && summary && (
         <div className="pdf-handoff-summary" role="status">
           <h2>{t('OpenAI summary')}</h2>
           <p>{summary}</p>

@@ -89,6 +89,9 @@ test('PDF viewer and explicit OpenAI handoff', { timeout: 35000 }, async (t) => 
   await slot.waitFor()
   assert.equal(await page.locator('.pdf-handoff').count(), 0)
   await run({ type: 'navigate', value: origin + '/document' })
+  await page.getByRole('button', { name: 'Open web chat and attach PDF', exact: true }).waitFor()
+  assert.equal(await page.getByRole('button', { name: 'Connect OpenAI', exact: true }).count(), 0)
+  await page.getByRole('button', { name: 'Via OpenAI API', exact: true }).click()
   await page.getByRole('button', { name: 'Connect OpenAI', exact: true }).waitFor()
   assert.deepEqual(await requests(), [])
 
@@ -193,6 +196,18 @@ test('PDF viewer and explicit OpenAI handoff', { timeout: 35000 }, async (t) => 
     globalThis.signedIntoPdfFixture = false
     session.fromPartition('persist:kraj-web').protocol.handle('https', (request) => {
       const url = new URL(request.url)
+      if (url.href === 'https://other-chat.example/workspace') {
+        return Response.redirect('https://login.example/')
+      }
+      if (
+        url.href === 'https://login.example/' ||
+        url.href === 'https://other-chat.example/composer'
+      ) {
+        return new Response(
+          '<title>Upload fixture</title><input type="file" accept=".pdf" onchange="document.title = this.files[0].name">',
+          { headers: { 'Content-Type': 'text/html' } },
+        )
+      }
       if (url.origin !== 'https://chatgpt.com') return new Response(null, { status: 404 })
       return new Response(
         globalThis.signedIntoPdfFixture
@@ -241,4 +256,40 @@ test('PDF viewer and explicit OpenAI handoff', { timeout: 35000 }, async (t) => 
   )
   await run({ type: 'pdfWebDiscard' })
   assert.equal((await page.evaluate(() => window.browser.snapshot())).pendingPdf, undefined)
+
+  await desktop.evaluate(({ app }, file) => {
+    app.emit('second-instance', {}, ['Kraj', file])
+  }, local)
+  const panel = page.locator('.pdf-handoff')
+  await panel.getByText('Homework.pdf', { exact: true }).waitFor()
+  await panel.getByRole('combobox', { name: 'Web chat' }).selectOption('custom')
+  const address = panel.getByRole('textbox', { name: 'HTTPS address of the web chat' })
+  const open = panel.getByRole('button', { name: 'Open web chat and attach PDF' })
+  await address.fill('http://other-chat.example/workspace')
+  assert.equal(await open.isEnabled(), false)
+  await address.fill('https://other-chat.example/workspace')
+  await open.click()
+  await page.waitForFunction(async () => {
+    const state = await window.browser.snapshot()
+    return state.tabs.some(
+      (tab) => tab.id === state.activeId && tab.url === 'https://login.example/' && tab.ready,
+    )
+  })
+  await run({ type: 'pdfWebAttach' })
+  assert.equal((await page.evaluate(() => window.browser.snapshot())).pendingPdf.attached, false)
+  const manualCopy = join(profile, 'Manual.pdf')
+  await desktop.evaluate(({ dialog }, path) => {
+    dialog.showSaveDialog = async () => ({ canceled: false, filePath: path })
+  }, manualCopy)
+  await run({ type: 'pdfWebSaveCopy' })
+  assert.deepEqual(await readFile(manualCopy), Buffer.from(pdf))
+  await run({ type: 'navigate', value: 'https://other-chat.example/composer' })
+  await page.waitForFunction(async () => {
+    const state = await window.browser.snapshot()
+    return (
+      state.pendingPdf?.attached &&
+      state.tabs.some((tab) => tab.id === state.activeId && tab.title === 'Homework.pdf')
+    )
+  })
+  await run({ type: 'pdfWebDiscard' })
 })

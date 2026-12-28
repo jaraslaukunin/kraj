@@ -39,7 +39,6 @@ import { TabManager } from './tabs'
 import { ThemeManager } from './theme'
 import { PdfAI } from './pdf-ai'
 import { PdfWebDraft } from './pdf-web'
-import { pdfWebProviders } from '../shared/pdf-web'
 import { AICoordinator, extractPageContext } from './ai'
 import { NetworkManager, openWireGuard } from './network'
 import type { Vault } from './vault'
@@ -490,7 +489,7 @@ export class WindowManager {
     )
       return
     const url = webURL(contents.mainFrame.url)
-    if (url?.origin !== pdfWebProviders[draft.provider].origin) {
+    if (url?.origin !== new URL(draft.destination).origin) {
       this.pdfWebPage = undefined
       return
     }
@@ -522,7 +521,7 @@ export class WindowManager {
     const pending = this.pdfWeb.status
     if (!pending || pending.attached) return
     this.pdfWebPage = undefined
-    this.pdfWebTab = tabs.create(pdfWebProviders[pending.provider].origin)
+    this.pdfWebTab = tabs.create(pending.destination)
   }
 
   private snapshot(context: BrowserContext): Snapshot {
@@ -620,7 +619,8 @@ export class WindowManager {
       case 'pdfWebOpen':
       case 'pdfWebResume':
       case 'pdfWebAttach':
-      case 'pdfWebDiscard': {
+      case 'pdfWebDiscard':
+      case 'pdfWebSaveCopy': {
         if (privateWindow) return
         await this.pdfWeb.ready()
         switch (command.type) {
@@ -633,7 +633,7 @@ export class WindowManager {
               this.settings.value.chrome.language,
             )
             if (picked) {
-              await this.pdfWeb.prepare(picked, command.provider)
+              await this.pdfWeb.prepare(picked, command)
               this.openWebPDF(tabs)
             }
             break
@@ -645,13 +645,22 @@ export class WindowManager {
             const contents = tabs.contents
             const draft = this.pdfWeb.status
             const url = contents && webURL(contents.mainFrame.url)
-            if (!contents || !draft || url?.origin !== pdfWebProviders[draft.provider].origin)
-              return
+            if (!contents || !draft || url?.origin !== new URL(draft.destination).origin) return
             if (!(await this.pdfWeb.attach(contents)) && !this.pdfWeb.status?.attached) {
               throw new Error(t('Open the file upload control in the chat and try again.'))
             }
             break
           }
+          case 'pdfWebSaveCopy':
+            await this.pdfWeb.saveCopy(async (name) => {
+              const result = await dialog.showSaveDialog(window, {
+                title: t('Save PDF for manual upload'),
+                defaultPath: name,
+                filters: [{ name: 'PDF', extensions: ['pdf'] }],
+              })
+              return result.canceled ? undefined : result.filePath
+            })
+            break
           case 'pdfWebDiscard':
             await this.pdfWeb.discard()
             this.pdfWebTab = undefined
